@@ -1,14 +1,21 @@
 extends Node3D
 class_name StationView
 
-@export var cell_size := 2.0
 @export var platform_margin := 1.0
-@export var grid_size := Vector2i(12, 8)
+var grid_state: GridState
+var cell_size: float:
+	get: return grid_state.cell_size
+var grid_size: Vector2i:
+	get: return grid_state.grid_size
 var modules_root: Node3D
 var preview: MeshInstance3D
 var preview_material: StandardMaterial3D
 
+func configure(state: GridState) -> void:
+	grid_state = state
+
 func _ready() -> void:
+	assert(grid_state != null, "StationView requires GridState before entering the scene tree")
 	_build_platform()
 	_build_grid()
 	_build_dock()
@@ -18,7 +25,7 @@ func _ready() -> void:
 	preview = MeshInstance3D.new()
 	preview.name = "PlacementPreview"
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(cell_size * 2.0, 0.12, cell_size * 2.0)
+	mesh.size = Vector3(cell_size, 0.12, cell_size)
 	preview.mesh = mesh
 	preview_material = StandardMaterial3D.new()
 	preview_material.albedo_color = Color(0.25, 0.85, 0.55, 0.42)
@@ -29,20 +36,22 @@ func _ready() -> void:
 	add_child(preview)
 
 func world_center() -> Vector3:
-	return Vector3(grid_size.x * cell_size * 0.5, 0, grid_size.y * cell_size * 0.5)
+	return grid_state.world_center()
 
 func cell_to_world(cell: Vector2i) -> Vector3:
-	return Vector3((cell.x + 0.5) * cell_size, 0, (cell.y + 0.5) * cell_size)
+	return grid_state.cell_center(cell)
 
 func world_to_cell(point: Vector3) -> Vector2i:
-	return Vector2i(floori(point.x / cell_size), floori(point.z / cell_size))
+	return grid_state.world_to_cell(point)
 
 func show_preview(cell: Vector2i, footprint: Vector2i, valid: bool) -> void:
 	if not is_instance_valid(preview):
 		return
 	preview.visible = true
+	var mesh := preview.mesh as BoxMesh
+	mesh.size = Vector3(cell_size * footprint.x, 0.12, cell_size * footprint.y)
 	preview.position = Vector3((cell.x + footprint.x * 0.5) * cell_size, 0.22, (cell.y + footprint.y * 0.5) * cell_size)
-	preview.scale = Vector3(float(footprint.x) * 0.5, 1, float(footprint.y) * 0.5)
+	preview.scale = Vector3.ONE
 	preview_material.albedo_color = Color(0.2, 0.85, 0.48, 0.45) if valid else Color(0.95, 0.2, 0.2, 0.45)
 
 func hide_preview() -> void:

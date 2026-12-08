@@ -17,7 +17,8 @@ func _ready() -> void:
 	_camera.position = Vector3(0, 36, 40)
 	_camera.look_at(Vector3.ZERO, Vector3.UP)
 	add_child(_camera)
-	position = Vector3.ZERO
+	# The parent rig position is assigned by the controller before it enters the tree.
+	# Zoom only changes orthographic size, so the viewing direction remains stable.
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:

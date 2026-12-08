@@ -5,7 +5,8 @@ class_name ArrivalDemo
 var _tween: Tween
 
 func play(route_start: Vector3, dock_position: Vector3) -> void:
-	if _tween and _tween.is_running(): _tween.kill()
+	if _tween != null and _tween.is_running():
+		_tween.kill()
 	position = route_start
 	visible = true
 	_tween = create_tween()
