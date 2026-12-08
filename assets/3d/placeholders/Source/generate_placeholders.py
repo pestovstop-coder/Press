@@ -184,7 +184,7 @@ def export(scene, folder, filename):
     return path
 
 
-def orthographic_preview(scene, path, title, azimuth=38, elevation=26, size=(1200, 760)):
+def orthographic_preview(scene, path, title, azimuth=38, elevation=26, size=(1200, 760), zoom=1.0, vertical_center=0.57):
     vertex_parts, face_parts, color_parts = [], [], []
     vertex_offset = 0
     for mesh_part in scene.geometry.values():
@@ -208,7 +208,7 @@ def orthographic_preview(scene, path, title, azimuth=38, elevation=26, size=(120
     projected = np.column_stack((points @ right, points @ up, points @ depth))
     margin_x, margin_y = 90, 100
     scale = min((size[0] - 2 * margin_x) / max(np.ptp(projected[:, 0]), 1e-6),
-                (size[1] - 2 * margin_y) / max(np.ptp(projected[:, 1]), 1e-6))
+                (size[1] - 2 * margin_y) / max(np.ptp(projected[:, 1]), 1e-6)) * zoom
     canvas = Image.new("RGB", size, (233, 236, 238))
     draw = ImageDraw.Draw(canvas)
     try:
@@ -219,7 +219,7 @@ def orthographic_preview(scene, path, title, azimuth=38, elevation=26, size=(120
     draw.text((36, 26), title, fill=(38, 48, 56), font=font)
     draw.text((38, 65), "U12  /  HARD-SF INDUSTRIAL BLOCKOUT  /  METERS", fill=(75, 91, 99), font=small)
     xy = np.column_stack((size[0] * 0.5 + projected[:, 0] * scale,
-                          size[1] * 0.57 - projected[:, 1] * scale))
+                          size[1] * vertical_center - projected[:, 1] * scale))
     light = np.array([-0.42, 0.78, -0.46]); light /= np.linalg.norm(light)
     order = np.argsort(projected[faces, 2].mean(axis=1))
     for face_index in order:

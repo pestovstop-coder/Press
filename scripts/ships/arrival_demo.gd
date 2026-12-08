@@ -1,18 +1,30 @@
-extends Node3D
 class_name ArrivalDemo
+extends Node3D
 
-@export var duration := 9.0
+signal completed
+
+@export var duration := 12.0
 var _tween: Tween
+
 
 func play(route_start: Vector3, dock_position: Vector3) -> void:
 	if _tween != null and _tween.is_running():
 		_tween.kill()
 	position = route_start
+	look_at(dock_position, Vector3.UP)
 	visible = true
 	_tween = create_tween()
 	_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_tween.tween_property(self, "position", (route_start + dock_position) * 0.5 + Vector3(0, 8, -3), duration * 0.58)
+	var flyby_midpoint := (route_start + dock_position) * 0.5 + Vector3(0, 8, -3)
+	_tween.tween_property(self, "position", flyby_midpoint, duration * 0.58)
 	_tween.tween_property(self, "position", dock_position, duration * 0.42)
+	_tween.finished.connect(_finish_arrival)
+
+
+func _finish_arrival() -> void:
+	visible = false
+	completed.emit()
+
 
 func _ready() -> void:
 	var hull := MeshInstance3D.new()

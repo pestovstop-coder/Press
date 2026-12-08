@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/main/prototype_controller.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/main/station_overview.gd" id="1_overview"]
 
-[node name="Prototype" type="Node3D"]
-script = ExtResource("1")
+[node name="StationOverview" type="Node3D"]
+script = ExtResource("1_overview")
