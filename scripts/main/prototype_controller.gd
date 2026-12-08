@@ -66,7 +66,8 @@ func _get_grid_hit() -> Dictionary:
 	var mouse := get_viewport().get_mouse_position()
 	var origin := camera.project_ray_origin(mouse)
 	var direction := camera.project_ray_normal(mouse)
-	var plane := Plane(station.global_transform.basis.y, station.global_position)
+	var normal: Vector3 = station.global_transform.basis.y
+	var plane := Plane(normal, normal.dot(station.global_position))
 	var hit: Variant = plane.intersects_ray(origin, direction)
 	if hit == null:
 		return {}
