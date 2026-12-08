@@ -134,9 +134,9 @@ func _collect_collision_faces(
 	node: Node, station_transform: Transform3D, faces: PackedVector3Array
 ) -> void:
 	if node is MeshInstance3D and node.mesh:
-		var to_station := station_transform.affine_inverse() * node.global_transform
+		var to_station: Transform3D = station_transform.affine_inverse() * node.global_transform
 		for surface_index in node.mesh.get_surface_count():
-			var arrays := node.mesh.surface_get_arrays(surface_index)
+			var arrays: Array = node.mesh.surface_get_arrays(surface_index)
 			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var index_data: Variant = arrays[Mesh.ARRAY_INDEX]
 			var indices := PackedInt32Array()
