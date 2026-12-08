@@ -5,7 +5,6 @@ const CELL_SIZE := 2.0
 const MODULE_DATA = preload("res://data/modules/test_modules.gd")
 const STATION_SCENE = preload("res://scenes/station/station.tscn")
 const SHIP_SCENE = preload("res://scenes/ships/test_ship.tscn")
-const CAMERA_SCRIPT = preload("res://scripts/ui/camera_rig.gd")
 const GRID_SCRIPT = preload("res://scripts/core/grid_state.gd")
 
 var grid: GridState
@@ -24,8 +23,7 @@ func _ready() -> void:
 	station = STATION_SCENE.instantiate()
 	station.configure(grid)
 	add_child(station)
-	camera_rig = Node3D.new()
-	camera_rig.set_script(CAMERA_SCRIPT)
+	camera_rig = CameraRig.new()
 	camera_rig.position = grid.world_center()
 	add_child(camera_rig)
 	ship = SHIP_SCENE.instantiate()
