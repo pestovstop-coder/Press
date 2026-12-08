@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/3d/placeholders/Ships/ship_border_patrol_placeholder.glb" id="1_patrol"]
+
+[node name="BorderPatrolPlaceholder" type="Node3D"]
+
+[node name="ImportedGLB" parent="." instance=ExtResource("1_patrol")]
+transform = Transform3D(1.00840336, 0, 0, 0, 1.00840336, 0, 0, 0, 1.00840336, 0, -1.6195, -1.39916)

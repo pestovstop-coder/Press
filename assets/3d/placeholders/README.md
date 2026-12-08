@@ -24,6 +24,10 @@ Three lightweight, independently exported GLB blockout models for the industrial
 
 Copy the GLBs into the Godot project (for this repository, `assets/3d/placeholders/Ships/` and `assets/3d/placeholders/Stations/` are appropriate). Godot 4.7.2 imports GLB/glTF 2.0 directly; no plugin is required. Meshes use named PBR materials with base color, metallic and roughness values, and vertex/material colors only—no external textures. Use the GLB root as the scene root or instance it as a `Node3D`; position/rotate the root, not individual mesh parts.
 
+## Godot wrapper scenes
+
+Reusable wrappers live at `scenes/ships/civilian_cargo_placeholder.tscn`, `scenes/ships/border_patrol_placeholder.tscn`, and `scenes/station/border_u12_placeholder.tscn`. They instance these GLBs without adding game logic. The two ship wrappers apply a uniform scale to reach exactly 38 m and 27 m length, and offset the imported child so each ship wrapper origin is at its geometry AABB center. The station wrapper preserves the source operational-core pivot and exact 192 × 154 m X/Z outside envelope. Open `scenes/asset_gallery/placeholder_gallery.tscn` and press F6 to view all three; drag with left mouse to orbit and use the wheel to zoom.
+
 ## Validation notes
 
 - GLB files were exported separately and loaded back through trimesh for structural validation.

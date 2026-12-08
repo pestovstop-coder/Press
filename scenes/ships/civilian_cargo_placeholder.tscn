@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/3d/placeholders/Ships/ship_civilian_cargo_placeholder.glb" id="1_cargo"]
+
+[node name="CivilianCargoPlaceholder" type="Node3D"]
+
+[node name="ImportedGLB" parent="." instance=ExtResource("1_cargo")]
+transform = Transform3D(1.0326087, 0, 0, 0, 1.0326087, 0, 0, 0, 1.0326087, 0, -1.2907609, -0.4130435)
