@@ -27,8 +27,11 @@ func zoom(button: MouseButton) -> void:
 	root.push_input(wheel)
 
 func reset() -> void:
+	press(KEY_R)
+
+func press(code: Key) -> void:
 	var key := InputEventKey.new()
-	key.physical_keycode = KEY_R
+	key.physical_keycode = code
 	key.pressed = true
 	root.push_input(key)
 
@@ -48,7 +51,7 @@ func run() -> void:
 	var planet := scene.get_node("Planet") as MeshInstance3D
 	check(camera.current and camera.target == station, "Отсутствует цель камеры")
 	check(planet.get_active_material(0) is ShaderMaterial, "Нет материала планеты")
-	check(planet.get_active_material(0).get_shader_parameter("fields") is Texture2D, "Нет карты")
+	check(scene.gas_material.get_shader_parameter("flows") is Texture2D, "Нет карты атмосферы")
 	if graphical:
 		print(RenderingServer.get_video_adapter_name(), " / ", RenderingServer.get_current_rendering_method(), " / ", root.size)
 		for frame in 30:
@@ -80,15 +83,78 @@ func run() -> void:
 	scene.apply_snapshot(planet.transform, original)
 	await capture("reset")
 	if graphical:
-		for frame in 60:
-			await RenderingServer.frame_post_draw
-		var start := Time.get_ticks_usec()
-		var count := 0
-		while Time.get_ticks_usec() - start < 4000000:
-			await RenderingServer.frame_post_draw
-			count += 1
-		var seconds := (Time.get_ticks_usec() - start) / 1000000.0
-		print("%d frames, %.3f s, %.1f FPS" % [count, seconds, count / seconds])
-		print("Draw calls: ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+		await measure("TASK 004")
+		# Сравнение при той же площади диска и том же освещении, что в TASK 003.
+		var before := planet.transform
+		var original_light: Vector3 = scene.sun.rotation
+		planet.position = Vector3(-47, -20, -110)
+		scene.sun.rotation = Vector3(-0.72, 2.04, 0)
+		scene.apply_settings()
+		await measure("TASK 004 / TASK 003 view")
+		planet.transform = before
+		scene.sun.rotation = original_light
+		scene.apply_settings()
+	await verify_environment()
 	print("FAIL" if failed else "OK")
 	quit(1 if failed else 0)
+
+func measure(label: String) -> void:
+	for frame in 60:
+		await RenderingServer.frame_post_draw
+	var start := Time.get_ticks_usec()
+	var count := 0
+	while Time.get_ticks_usec() - start < 4000000:
+		await RenderingServer.frame_post_draw
+		count += 1
+	var seconds := (Time.get_ticks_usec() - start) / 1000000.0
+	print("%s: %d frames, %.3f s, %.1f FPS" % [label, count, seconds, count / seconds])
+	print("Draw calls: ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+
+func verify_environment() -> void:
+	press(KEY_T)
+	var sun_dir: Vector3 = scene.sun.global_basis.z.normalized()
+	for mat: ShaderMaterial in [scene.gas_material, scene.sky, scene.limb, scene.earth, scene.rings.material_override]:
+		check(mat.get_shader_parameter("to_sun").is_equal_approx(sun_dir), "Направление света")
+	for index in 3:
+		press(KEY_1 + index)
+		check(scene.gas_material.get_shader_parameter("palette") == index, "Палитра")
+		await capture(["cold", "sand", "mixed"][index])
+	var t: float = scene.visual_seconds
+	await process_frame
+	check(scene.visual_seconds == t, "Пауза")
+	press(KEY_SPACE)
+	await process_frame
+	await process_frame
+	check(scene.visual_seconds > t, "Визуальное время")
+	press(KEY_SPACE)
+	scene.set_visual_time(24.0)
+	check(is_equal_approx(scene.gas_material.get_shader_parameter("phase"), 0.05), "Фаза")
+	await capture("motion")
+	press(KEY_T)
+	check(scene.paused and scene.visual_seconds == scene.start_seconds, "Возврат к заданному времени")
+	await capture("fixed")
+	press(KEY_G)
+	check(not scene.rings.visible and not scene.gas_material.get_shader_parameter("rings"), "Кольца")
+	await capture("bare")
+	press(KEY_G)
+	var original_tilt: float = scene.tilt_degrees
+	scene.tilt_degrees = -6.0
+	scene.apply_settings()
+	drag(MOUSE_BUTTON_MASK_LEFT, Vector2(-60, 33))
+	await capture("reverse")
+	reset()
+	scene.tilt_degrees = original_tilt
+	press(KEY_Q)
+	check(not scene.gas_material.get_shader_parameter("detailed"), "Экономичный режим")
+	await capture("low")
+	press(KEY_Q)
+	press(KEY_P)
+	check(scene.planet.get_active_material(0) == scene.earth and not scene.rings.visible, "Переход к Земле")
+	await capture("earth")
+	press(KEY_P)
+	check(scene.planet.get_active_material(0) == scene.gas_material and scene.rings.visible, "Возврат к гиганту")
+	camera.yaw = atan2(-sun_dir.x, -sun_dir.z) + 0.28
+	camera.pitch = asin(sun_dir.y) - 0.15
+	camera.update_view()
+	await capture("sun")
+	reset()
