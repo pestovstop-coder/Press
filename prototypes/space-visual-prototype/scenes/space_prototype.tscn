@@ -1,0 +1,83 @@
+[gd_scene format=3 uid="uid://bc4qjz7wz0v9"]
+
+[ext_resource type="Shader" path="res://shaders/planet.gdshader" id="1"]
+[ext_resource type="Shader" path="res://shaders/sky.gdshader" id="2"]
+[ext_resource type="Texture2D" path="res://assets/fields.png" id="3"]
+[ext_resource type="Script" path="res://scripts/free_camera.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/setup.gd" id="5"]
+[ext_resource type="Shader" path="res://shaders/limb.gdshader" id="6"]
+
+[sub_resource type="ShaderMaterial" id="PlanetMat"]
+shader = ExtResource("1")
+shader_parameter/fields = ExtResource("3")
+
+[sub_resource type="SphereMesh" id="PlanetMesh"]
+material = SubResource("PlanetMat")
+radius = 61.0
+height = 122.0
+radial_segments = 192
+rings = 96
+
+[sub_resource type="ShaderMaterial" id="LimbMat"]
+shader = ExtResource("6")
+
+[sub_resource type="StandardMaterial3D" id="StationMat"]
+albedo_color = Color(0.87, 0.86, 0.83, 1)
+roughness = 0.57
+metallic = 0.18
+
+[sub_resource type="BoxMesh" id="StationMesh"]
+material = SubResource("StationMat")
+size = Vector3(1.5, 1.5, 1.5)
+
+[sub_resource type="ShaderMaterial" id="SkyMat"]
+shader = ExtResource("2")
+shader_parameter/fields = ExtResource("3")
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMat")
+radiance_size = 0
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.24, 0.345, 0.5, 1)
+ambient_light_energy = 0.62
+reflected_light_source = 1
+
+[node name="SpacePrototype" type="Node3D"]
+script = ExtResource("5")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.72, 2.04, 0)
+light_color = Color(1, 0.93, 0.82, 1)
+light_energy = 1.35
+
+[node name="Planet" type="MeshInstance3D" parent="."]
+position = Vector3(-47, -20, -110)
+rotation = Vector3(-0.12, 0.53, -0.39)
+mesh = SubResource("PlanetMesh")
+cast_shadow = 0
+
+[node name="Limb" type="MeshInstance3D" parent="Planet"]
+mesh = SubResource("PlanetMesh")
+material_override = SubResource("LimbMat")
+cast_shadow = 0
+extra_cull_margin = 4.0
+
+[node name="Station" type="MeshInstance3D" parent="."]
+rotation = Vector3(0.33, -0.58, -0.18)
+mesh = SubResource("StationMesh")
+cast_shadow = 0
+
+[node name="DevCamera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
+position = Vector3(0, 0, 20)
+current = true
+fov = 49.0
+far = 360.0
+script = ExtResource("4")
+target = NodePath("../Station")
