@@ -1,0 +1,130 @@
+[gd_scene load_steps=22 format=3 uid="uid://bc4qjz7wz0v9"]
+
+[ext_resource type="Shader" path="res://shaders/planet.gdshader" id="1"]
+[ext_resource type="Shader" path="res://shaders/starfield.gdshader" id="2"]
+[ext_resource type="Shader" path="res://shaders/cloud.gdshader" id="3"]
+[ext_resource type="Shader" path="res://shaders/sky.gdshader" id="4"]
+[ext_resource type="Script" path="res://scripts/free_camera.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/setup.gd" id="6"]
+
+[sub_resource type="SphereMesh" id="PlanetMesh"]
+radius = 40.0
+height = 80.0
+radial_segments = 32
+rings = 24
+surface_1/material = SubResource("PlanetMat")
+
+[sub_resource type="SphereMesh" id="CloudMesh"]
+radius = 41.0
+height = 82.0
+radial_segments = 24
+rings = 16
+surface_1/material = SubResource("CloudMat")
+
+[sub_resource type="SphereMesh" id="StarMidMesh"]
+radius = 400.0
+height = 800.0
+radial_segments = 16
+rings = 8
+surface_1/material = SubResource("StarMidMat")
+
+[sub_resource type="SphereMesh" id="StarNearMesh"]
+radius = 220.0
+height = 440.0
+radial_segments = 12
+rings = 6
+surface_1/material = SubResource("StarNearMat")
+
+[sub_resource type="BoxMesh" id="StationMesh"]
+size = Vector3( 6, 6, 6 )
+
+[sub_resource type="ShaderMaterial" id="PlanetMat"]
+shader = ExtResource("1")
+uniform/sun_direction = Vector3( 0.4, 0.6, -0.7 )
+uniform/atmosphere_intensity = 2.5
+uniform/sun_intensity = 3.0
+
+[sub_resource type="ShaderMaterial" id="CloudMat"]
+shader = ExtResource("3")
+uniform/scale = 2.5
+uniform/opacity = 0.35
+
+[sub_resource type="ShaderMaterial" id="StarMidMat"]
+shader = ExtResource("2")
+uniform/density = 0.7
+uniform/brightness = 2.5
+uniform/scale = 2.0
+uniform/seed = 0.0
+
+[sub_resource type="ShaderMaterial" id="StarNearMat"]
+shader = ExtResource("2")
+uniform/density = 0.85
+uniform/brightness = 4.5
+uniform/scale = 3.5
+uniform/seed = 50.0
+
+[sub_resource type="StandardMaterial3D" id="StationMat"]
+albedo_color = Color( 0.15, 0.15, 0.18, 1 )
+roughness = 0.9
+metallic = 0.65
+
+[sub_resource type="ShaderMaterial" id="SkyMat"]
+shader = ExtResource("4")
+uniform/star_scale = 2.0
+uniform/star_brightness = 1.5
+uniform/dust_intensity = 0.15
+
+[sub_resource type="Sky" id="SkyRes"]
+sky_material = SubResource("SkyMat")
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 2
+sky = SubResource("SkyRes")
+ambient_source = 2
+ambient_color = Color( 0.05, 0.08, 0.15, 1 )
+ambient_energy = 0.2
+glow_enabled = true
+glow_intensity = 0.7
+glow_bloom = 0.4
+
+[node name="SpacePrototype" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D( 0.83205, -0.20678, 0.51782, 0.0, 0.92848, 0.37174, -0.5547, 0.30822, 0.77381, 0, 0, 0 )
+light_color = Color( 1, 0.95, 0.85, 1 )
+light_energy = 5.0
+shadow_enabled = true
+shadow_opacity = 0.8
+shadow_bias = 0.03
+
+[node name="DevCamera" type="Camera3D" parent="."]
+transform = Transform3D( 0.59, 0, 0.807, 0, 1, 0, -0.807, 0, 0.59, 110, 30, 130 )
+environment = SubResource("Env")
+script = ExtResource("5")
+
+[node name="Setup" type="Node3D" parent="."]
+script = ExtResource("6")
+
+[node name="Planet" type="MeshInstance3D" parent="."]
+mesh = SubResource("PlanetMesh")
+transform = Transform3D( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0 )
+
+[node name="Clouds" type="MeshInstance3D" parent="."]
+mesh = SubResource("CloudMesh")
+transform = Transform3D( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0 )
+
+[node name="StarsMid" type="MeshInstance3D" parent="."]
+mesh = SubResource("StarMidMesh")
+transform = Transform3D( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0 )
+
+[node name="StarsNear" type="MeshInstance3D" parent="."]
+mesh = SubResource("StarNearMesh")
+transform = Transform3D( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0 )
+
+[node name="Station" type="MeshInstance3D" parent="."]
+mesh = SubResource("StationMesh")
+material_override = SubResource("StationMat")
+transform = Transform3D( 1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 8, 30 )

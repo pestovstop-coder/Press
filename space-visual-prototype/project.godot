@@ -1,0 +1,23 @@
+; Engine Configuration File.
+; Godot version=4.2.0
+
+[application]
+config/name="SpaceVisualPrototype"
+config/features=PackedStringArray("GL Compatibility", "4.2")
+run/main_scene="res://scenes/space_prototype.tscn"
+config/icon="res://assets/icon.svg"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/gi/enabled=false
+renderer/sdfgi/enabled=false
+renderer/sdfgi/frames_to_converge=8
+rendering/viewport/clear_mode=1
+rendering/viewport/debug_draw=0
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/resizable=true
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
