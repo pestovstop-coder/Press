@@ -5,6 +5,8 @@ uniform sampler2D fields : filter_linear_mipmap, repeat_enable;
 uniform float star_brightness : hint_range(0.0, 3.0) = 1.0;
 uniform float dust_strength : hint_range(0.0, 2.0) = 1.0;
 uniform bool faint_stars = true;
+uniform vec3 to_sun;
+uniform float sunlight = 1.0;
 
 vec3 random_cell(vec2 p) {
 	vec3 v = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -54,5 +56,9 @@ void sky() {
 	if (faint_stars) {
 		color += star_field(uv, 161.0, 0.065 + 0.32 * dust, 0.06) * star_brightness * 0.45;
 	}
-	COLOR = color;
+	// Угловой радиус диска около 0,45°. Хорда устойчива у центра диска.
+	float arc = length(ray - to_sun);
+	float disk = 1.0 - smoothstep(0.0071, 0.0083, arc);
+	float glow = 0.74 * exp(-arc * 75.0) + 0.22 * exp(-arc * 14.0);
+	COLOR = color + sunlight * (disk * vec3(1.6, 1.5, 1.35) + glow * vec3(1.0, 0.805, 0.57));
 }

@@ -10,6 +10,8 @@ uniform vec3 atmosphere : source_color = vec3(0.235, 0.56, 0.91);
 uniform float sea_level : hint_range(0.1, 0.9) = 0.54;
 uniform float haze : hint_range(0.0, 2.0) = 1.0;
 uniform float exposure : hint_range(0.1, 1.6) = 1.0;
+uniform float sunlight = 1.0;
+uniform float haze_scale = 1.0;
 uniform bool clouds = true;
 uniform float coverage : hint_range(0.0, 1.0) = 0.53;
 uniform bool relief = true;
@@ -52,7 +54,7 @@ void fragment() {
 	vec3 color = dark + surface * warmth * irradiance * exposure;
 	float scatter = pow(1.0 - v, 2.3);
 	float sunset = smoothstep(-0.28, 0.2, mu);
-	color = mix(color, atmosphere, clamp(haze * (0.14 + 0.79 * scatter) * sunset, 0.0, 1.0));
-	color += vec3(0.59, 0.75, 0.98) * haze * pow(1.0 - v, 10.0) * sunset;
-	ALBEDO = color;
+	color = mix(color, atmosphere, clamp(haze_scale * haze * (0.14 + 0.79 * scatter) * sunset, 0.0, 1.0));
+	color += vec3(0.59, 0.75, 0.98) * haze_scale * haze * pow(1.0 - v, 10.0) * sunset;
+	ALBEDO = dark + (color - dark) * sunlight;
 }

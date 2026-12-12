@@ -6,6 +6,16 @@
 [ext_resource type="Script" path="res://scripts/free_camera.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/setup.gd" id="5"]
 [ext_resource type="Shader" path="res://shaders/limb.gdshader" id="6"]
+[ext_resource type="Shader" path="res://shaders/gas.gdshader" id="7"]
+[ext_resource type="Texture2D" path="res://assets/gas.png" id="8"]
+[ext_resource type="Shader" path="res://shaders/rings.gdshader" id="9"]
+
+[sub_resource type="ShaderMaterial" id="GasMat"]
+shader = ExtResource("7")
+shader_parameter/flows = ExtResource("8")
+
+[sub_resource type="ShaderMaterial" id="RingMat"]
+shader = ExtResource("9")
 
 [sub_resource type="ShaderMaterial" id="PlanetMat"]
 shader = ExtResource("1")
@@ -48,26 +58,35 @@ reflected_light_source = 1
 
 [node name="SpacePrototype" type="Node3D"]
 script = ExtResource("5")
+gas_material = SubResource("GasMat")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation = Vector3(-0.72, 2.04, 0)
+rotation = Vector3(-0.72, 1.73, 0)
 light_color = Color(1, 0.93, 0.82, 1)
 light_energy = 1.35
 
-[node name="Planet" type="MeshInstance3D" parent="."]
-position = Vector3(-47, -20, -110)
+[node name="DistantSpace" type="Node3D" parent="."]
+position = Vector3(0, 0, 20)
+scale = Vector3(5, 5, 5)
+
+[node name="Planet" type="MeshInstance3D" parent="DistantSpace"]
+position = Vector3(-41, 5, -145)
 rotation = Vector3(-0.12, 0.53, -0.39)
 mesh = SubResource("PlanetMesh")
 cast_shadow = 0
 
-[node name="Limb" type="MeshInstance3D" parent="Planet"]
+[node name="Limb" type="MeshInstance3D" parent="DistantSpace/Planet"]
 mesh = SubResource("PlanetMesh")
 material_override = SubResource("LimbMat")
 cast_shadow = 0
 extra_cull_margin = 4.0
+
+[node name="Rings" type="MeshInstance3D" parent="DistantSpace/Planet"]
+material_override = SubResource("RingMat")
+cast_shadow = 0
 
 [node name="Station" type="MeshInstance3D" parent="."]
 rotation = Vector3(0.33, -0.58, -0.18)
@@ -78,6 +97,12 @@ cast_shadow = 0
 position = Vector3(0, 0, 20)
 current = true
 fov = 49.0
-far = 360.0
+near = 0.25
+far = 1800.0
 script = ExtResource("4")
 target = NodePath("../Station")
+
+[node name="FollowTranslation" type="RemoteTransform3D" parent="DevCamera"]
+remote_path = NodePath("../../DistantSpace")
+update_rotation = false
+update_scale = false
