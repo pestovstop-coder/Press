@@ -2,8 +2,12 @@ extends Node3D
 ## Стенд У12. Параметры инспектора задают начальное состояние при запуске.
 const DevCamera = preload("res://scripts/free_camera.gd")
 const TURN_SECONDS := 480.0
+# Векторы от наблюдателя в масштабе дальнего окружения. F3 воспроизводит
+# разность позиций планеты и стартовой камеры в TASK 004.
+const VIEWS := [Vector3(-29, -45, -56), Vector3(-41, 5, -145), Vector3(-32, -8, -210)]
 
 @export var gas_material: ShaderMaterial
+@export_enum("F1 — ближняя", "F2 — средняя", "F3 — дальняя") var composition := 1
 @export_group("Планета")
 @export var gas_giant := true
 @export_enum("A — холодный", "B — песочный", "C — смешанный") var palette := 2
@@ -20,18 +24,19 @@ const TURN_SECONDS := 480.0
 @export var paused := false
 @export_range(0, 480, 0.1, "or_greater") var start_seconds := 0.0
 
-@onready var planet: MeshInstance3D = $Planet
+@onready var planet: MeshInstance3D = $DistantSpace/Planet
 @onready var station: MeshInstance3D = $Station
 @onready var sun: DirectionalLight3D = $Sun
 @onready var camera: DevCamera = $DevCamera
-@onready var rings: MeshInstance3D = $Planet/Rings
+@onready var rings: MeshInstance3D = $DistantSpace/Planet/Rings
 @onready var earth := planet.mesh.surface_get_material(0) as ShaderMaterial
 @onready var sky := $WorldEnvironment.environment.sky.sky_material as ShaderMaterial
-@onready var limb := $Planet/Limb.material_override as ShaderMaterial
+@onready var limb := $DistantSpace/Planet/Limb.material_override as ShaderMaterial
 @onready var base_energy := sun.light_energy
 var visual_seconds := 0.0
 
 func _ready() -> void:
+	planet.position = VIEWS[composition]
 	rings.mesh = _make_rings()
 	rings.scale = Vector3.ONE * (planet.mesh as SphereMesh).radius
 	set_visual_time(start_seconds)
@@ -72,7 +77,7 @@ func apply_settings() -> void:
 	gas_material.set_shader_parameter("detailed", high_quality)
 	belts.set_shader_parameter("detailed", high_quality)
 	sky.set_shader_parameter("faint_stars", high_quality)
-	$Planet/Limb.visible = high_quality and atmosphere_brightness > 0.0
+	$DistantSpace/Planet/Limb.visible = high_quality and atmosphere_brightness > 0.0
 
 func set_visual_time(seconds: float) -> void:
 	visual_seconds = seconds
@@ -86,6 +91,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo:
 		return
 	match event.physical_keycode:
+		KEY_F1, KEY_F2, KEY_F3:
+			composition = event.physical_keycode - KEY_F1
+			planet.position = VIEWS[composition]
+			return
 		KEY_1, KEY_2, KEY_3:
 			palette = event.physical_keycode - KEY_1
 			gas_giant = true
@@ -106,7 +115,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			return
 	apply_settings()
 
-## Поставщик вычитает общий опорный центр с высокой точностью до перехода к Vector3.
+## Планета задаётся относительно наблюдателя в DistantSpace, станция — в локальных метрах.
 func apply_snapshot(planet_pose: Transform3D, station_pose: Transform3D) -> void:
 	planet.transform = planet_pose
 	station.transform = station_pose
