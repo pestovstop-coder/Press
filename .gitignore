@@ -1,0 +1,20 @@
+# Godot 4
+**/.godot/
+**/.import/
+**/export.cfg
+**/export_presets.cfg
+
+# Локальные настройки редакторов и операционной системы
+.idea/
+.vscode/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+
+# Временные файлы и журналы
+*.tmp
+*.temp
+*.log
+*.bak
+*~
