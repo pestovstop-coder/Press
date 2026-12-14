@@ -49,8 +49,8 @@ func build(scene: Node3D) -> void:
 	seed_box.value_changed.connect(func(v): change("seed",int(v)))
 	row("Seed",seed_box)
 	controls.seed = seed_box
-	slider("relief","Перепады",0,6,0.1)
-	slider("rough","Неровности",0,0.4,0.01)
+	slider("relief","Перепады",0,6,0.05)
+	slider("rough","Неровности",0,0.4,0.005)
 	slider("count","Воронки",0,180,1)
 	slider("density","Декор",0,3,0.1)
 	generate.text = "Пересобрать карту"
@@ -63,6 +63,10 @@ func build(scene: Node3D) -> void:
 	mode.item_selected.connect(func(v): change("preset",v))
 	row("Свет",mode)
 	controls.preset = mode
+	slider("detail","Масштаб",0.5,2,0.05)
+	slider("normals","Нормали",0,2,0.05)
+	slider("variation","Разброс",0,2,0.05)
+	check("contact","Контактные тени")
 	slider("fog","Туман",0,2,0.05)
 	slider("light","Яркость",0,2,0.05)
 	check("shadows","Тени")

@@ -5,9 +5,9 @@ const Layout = preload("res://view/layout.gd")
 const Camera = preload("res://view/camera.gd")
 const Weather = preload("res://view/weather.gd")
 const Tools = preload("res://ui/tools.gd")
-const DEFAULTS := {"seed":12001,"relief":2.4,"rough":0.18,"count":56,"density":1.0,
+const DEFAULTS := {"seed":12001,"relief":1.65,"rough":0.095,"count":12,"density":1.0,
 	"preset":0,"fog":1.0,"light":1.0,"shadows":true,"grid":false,
-	"speed":32,"min":15,"max":145}
+	"detail":1.0,"normals":1.0,"variation":1.0,"contact":true,"speed":32,"min":15,"max":145}
 var settings := DEFAULTS.duplicate()
 var field := Field.new()
 var ground := Ground.new()
@@ -30,12 +30,18 @@ func regenerate() -> void:
 
 func apply_view() -> void:
 	ground.material_override.set_shader_parameter("zone",float(Field.ZONE))
+	ground.material_override.set_shader_parameter("map_size",float(Field.HALF*2))
 	ground.material_override.set_shader_parameter("grid",settings.grid)
+	for key in ["detail","normals","variation"]:
+		ground.material_override.set_shader_parameter(key,settings[key])
+	ground.material_override.set_shader_parameter("footprints",layout.contact_map)
+	ground.material_override.set_shader_parameter("contact",settings.contact)
+	weather.contact = settings.contact
 	weather.preset = settings.preset
 	weather.fog = settings.fog
 	weather.intensity = settings.light
 	weather.shadows = settings.shadows
-	weather.apply(layout)
+	weather.apply(layout,ground.material_override.get_shader_parameter("grain"))
 	camera.speed = settings.speed
 	camera.near_size = settings.min
 	camera.far_size = settings.max

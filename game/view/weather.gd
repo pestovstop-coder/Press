@@ -4,6 +4,9 @@ var preset := 0
 var fog := 1.0
 var intensity := 1.0
 var shadows := true
+var contact := true
+var drift := MeshInstance3D.new()
+var dust := ShaderMaterial.new()
 
 func _ready() -> void:
 	environment = Environment.new()
@@ -11,28 +14,49 @@ func _ready() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.fog_enabled = true
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
-	environment.fog_depth_begin = 247
+	environment.fog_depth_begin = 238
 	environment.fog_depth_end = 418
 	environment.fog_sky_affect = 0
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.37
+	environment.glow_hdr_threshold = 1.15
 	sun.directional_shadow_max_distance = 410
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.shadow_blur = 1.15
+	sun.shadow_blur = 1.9
 	sun.shadow_bias = 0.035
 	add_child(sun)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE*preload("res://world/field.gd").HALF*2
+	dust.shader = preload("res://view/drift.gdshader")
+	drift.mesh = plane
+	drift.position.y = 3.6
+	drift.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	drift.material_override = dust
+	add_child(drift)
 
-func apply(layout: Node3D) -> void:
-	var haze: Color = [Color("879399"),Color("ab7559"),Color("354155")][preset]
+func apply(layout: Node3D, grain: Texture2D) -> void:
+	environment.ssao_enabled = contact and RenderingServer.get_current_rendering_method()=="forward_plus"
+	environment.ssao_radius = 1.25
+	environment.ssao_intensity = 4.2
+	environment.ssao_light_affect = 0.48
+	var haze: Color = [Color("777781"),Color("ab7559"),Color("354155")][preset]
+	drift.visible = fog>0 and intensity>0
+	dust.set_shader_parameter("strength",[0.18,0.27,0.1][preset]*fog*intensity)
+	dust.set_shader_parameter("tint",haze)
+	dust.set_shader_parameter("grain",grain)
 	environment.background_color = haze
 	environment.fog_light_color = haze
-	environment.fog_density = [0.27,0.43,0.26][preset] * fog
-	environment.ambient_light_color = [Color("b7ccdb"),Color("c9a6ac"),Color("748ebb")][preset]
-	environment.ambient_light_energy = [0.38,0.39,0.22][preset] * intensity
-	sun.rotation_degrees = Vector3([-31,-16,-34][preset],-96,0)
-	sun.light_color = [Color("ffefd9"),Color("ffab60"),Color("92b7ff")][preset]
-	sun.light_energy = [1.27,2.05,0.42][preset]*intensity
+	environment.fog_density = [0.27,0.34,0.26][preset] * fog
+	environment.ambient_light_color = [Color("b3c4e0"),Color("c9a6ac"),Color("748ebb")][preset]
+	environment.ambient_light_energy = [0.42,0.34,0.22][preset] * intensity
+	sun.rotation_degrees = Vector3([-28,-16,-34][preset],-137,0)
+	sun.light_color = [Color("ffe3cf"),Color("ffb881"),Color("92b7ff")][preset]
+	sun.light_energy = [0.91,1.25,0.42][preset]*intensity
 	sun.shadow_enabled = shadows
-	layout.bulb.emission_energy_multiplier = [0.0,1.4,4.0][preset]*intensity
+	layout.bulb.emission_energy_multiplier = [5.8,6.6,4.0][preset]*intensity
 	for light in layout.lights:
-		light.visible = preset>0
-		light.light_energy = [0.0,3.2,10.0][preset]*intensity
+		light.visible = true
+		light.light_energy = [5.6,7.3,10.0][preset]*intensity
+		if light.omni_range < 4:
+			light.light_energy *= 0.41

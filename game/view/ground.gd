@@ -39,6 +39,7 @@ func build(field: Field) -> void:
 	if not material_override:
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://view/soil.gdshader")
+		mat.set_shader_parameter("mineral",preload("res://assets/mineral.png"))
 		var noise := FastNoiseLite.new()
 		noise.frequency = 0.045
 		var tex := NoiseTexture2D.new()

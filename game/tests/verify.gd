@@ -30,6 +30,16 @@ func run() -> void:
 	check(field.height(-15,-10)<field.height(-15,-12)-1.0,"Углубление окопа")
 	check(field.height(-12,-19)<field.height(-12,-13)-0.6,"Чаша воронки")
 	check(is_finite(field.height(128,128)),"Граничная высота")
+	var mesh := sector.ground.mesh
+	check(field.STEP == 1.0 and field.heights.size()==257*257,"Базовая сетка 1 м")
+	check(mesh.surface_get_array_index_len(0)==131072*3,"Число треугольников")
+	check(field.craters.size()==12 and field.POSTS.size()==3,"Количество воронок и точек")
+	var open_cells := 0
+	for m in field.masks:
+		if m.g<=0 and m.b<0.05:
+			open_cells += 1
+	check(open_cells>0.9*field.masks.size(),"Доля поверхности за пределами траншей и повреждений")
+	print("Open cells: ",open_cells," / ",field.masks.size())
 	var heights := field.heights.duplicate()
 	var objects := sector.layout.kit.count
 	var original := sector.layout.layout_hash
@@ -80,6 +90,13 @@ func run() -> void:
 	check(cam.target_size==55,"Прокрутка внутри панели")
 	mouse(outside,MOUSE_BUTTON_WHEEL_UP)
 	check(cam.target_size<55,"Прокрутка вне панели")
+	var mat := sector.ground.material_override as ShaderMaterial
+	check(not mat.get_shader_parameter("grid"),"Сетка при старте")
+	for key in ["detail","normals","variation"]:
+		tools.controls[key].value = 0.65
+		check(is_equal_approx(mat.get_shader_parameter(key),0.65),key)
+	tools.controls.contact.button_pressed = false
+	check(not sector.weather.contact,"Отключение контактных теней")
 	tools.controls.grid.button_pressed = true
 	tools.controls.shadows.button_pressed = false
 	tools.controls.preset.item_selected.emit(2)
