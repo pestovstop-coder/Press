@@ -21,7 +21,12 @@ func reset_view() -> void:
 	update_pose()
 
 func update_pose() -> void:
-	# Ограничиваем центр обзора. На обзорном масштабе виден край карты.
+	# Весь кадр, включая углы на широком экране, должен помещаться на фоне.
+	var viewport_size := get_viewport().get_visible_rect().size
+	var aspect := viewport_size.x/maxf(viewport_size.y,1.0)
+	var limit := 2.0*(preload("res://view/ground.gd").OUTER-Field.HALF-24)/Vector2(aspect,1.0/sin(deg_to_rad(TILT))).length()
+	size = minf(size,limit)
+	target_size = minf(target_size,limit)
 	focus = focus.clamp(Vector2.ONE * -Field.HALF,Vector2.ONE * Field.HALF)
 	var span := minf(279,40 + size * 0.54)
 	near = 280 - span

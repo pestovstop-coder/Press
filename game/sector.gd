@@ -5,7 +5,7 @@ const Layout = preload("res://view/layout.gd")
 const Camera = preload("res://view/camera.gd")
 const Weather = preload("res://view/weather.gd")
 const Tools = preload("res://ui/tools.gd")
-const DEFAULTS := {"seed":12001,"relief":1.65,"rough":0.095,"count":12,"density":1.0,
+const DEFAULTS := {"seed":12001,"relief":1.8,"rough":0.055,"count":4,"density":1.0,
 	"preset":0,"fog":1.0,"light":1.0,"shadows":true,"grid":false,
 	"detail":1.0,"normals":1.0,"variation":1.0,"contact":true,"speed":32,"min":15,"max":145}
 var settings := DEFAULTS.duplicate()

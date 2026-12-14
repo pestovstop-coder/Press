@@ -51,14 +51,14 @@ func build(scene: Node3D) -> void:
 	controls.seed = seed_box
 	slider("relief","Перепады",0,6,0.05)
 	slider("rough","Неровности",0,0.4,0.005)
-	slider("count","Воронки",0,180,1)
+	slider("count","Воронки",0,4,1)
 	slider("density","Декор",0,3,0.1)
-	generate.text = "Пересобрать карту"
+	generate.text = "Обновить участок"
 	generate.pressed.connect(sector.regenerate)
 	rows.add_child(generate)
 	section("02    /    СРЕДА")
 	var mode := OptionButton.new()
-	for name_ in ["Пасмурный день","Пыльные сумерки","Ночь"]:
+	for name_ in ["День","Пыльные сумерки","Ночь"]:
 		mode.add_item(name_)
 	mode.item_selected.connect(func(v): change("preset",v))
 	row("Свет",mode)

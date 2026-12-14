@@ -18,16 +18,17 @@ func run() -> void:
 	var noise: NoiseTexture2D = sector.ground.material_override.get_shader_parameter("grain")
 	if not noise.get_image():
 		await noise.changed
-	await shot("map",Vector2.ZERO,290)
-	await shot("fort",Vector2(-12,2),23)
+	await shot("day",Vector2(-7,-3),55)
 	await shot("ground",Vector2(7,-3),15)
 	await shot("impact",Vector2(-12,-19),15)
-	await shot("trenches",Vector2(-17,-15),31)
-	await shot("day",Vector2(-7,-3),55)
+	await shot("post",Vector2(-13,2),23)
+	await shot("map",Vector2.ZERO,145)
+	await shot("maximum",Vector2.ZERO,380)
+	await shot("siding",Vector2(-7,4),29)
+	await shot("soil",Vector2(-8,-5),8)
+	await shot("corner",Vector2(128,-128),380)
 	await shot("dusk",Vector2(-7,-3),55,1)
 	await shot("night",Vector2(-7,-3),55,2)
-	await shot("sector",Vector2(-19,-6),37)
-	await shot("ridge",Vector2(-30,-14),32)
 	sector.weather.fog = 0.0
 	await shot("clear",Vector2(-7,-3),55)
 	sector.weather.fog = sector.settings.fog
@@ -35,12 +36,17 @@ func run() -> void:
 	sector.tools.expand(true)
 	sector.tools.controls.preset.select(0)
 	await shot("tools",Vector2(-15,-2),45)
+	sector.tools.visible = false
+	sector.settings.count = 0
+	sector.regenerate()
+	await shot("intact",Vector2(-7,-3),55)
 	print("CAPTURE FAIL" if failed else "CAPTURE OK")
 	quit(1 if failed else 0)
 
 func shot(label: String, center: Vector2, width: float, preset := 0) -> void:
 	sector.camera.focus = center
 	sector.camera.far_size = 380
+	sector.camera.near_size = 8
 	sector.camera.size = width
 	sector.camera.target_size = width
 	sector.weather.preset = preset

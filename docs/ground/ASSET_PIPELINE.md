@@ -8,4 +8,18 @@ Blender → GLB/glTF → Godot. Codex пробует базовые модели
 
 `game/assets/mineral.png` — собственная бесшовная карта данных 1024 × 1024. Канал R задаёт тон и затемнение впадин, G и B хранят компоненты уклона, A — высоту мелкой фракции. Импорт без цветовой коррекции, с mip-уровнями и без восстановления краёв альфы. Скрипт `tools/mineral.py` синтезирует данные математически из шума и граней камней с фиксированным seed. Для повторной генерации из корня выполните `python tools/mineral.py` с NumPy, SciPy и Pillow. Файл будет перезаписан. Для запуска Godot Python не нужен.
 
-Внешние текстуры, модели, фрагменты концепта и ассеты других игр в проект не включены. Отдельных лицензий сторонних художественных ассетов нет. Карта контакта с основанием формируется в памяти из текущего расположения объектов.
+В версии 0.1.1 внешние художественные ассеты не использовались. Карта контакта с основанием формируется в памяти из текущего расположения объектов.
+
+## Материалы низины · TASK 001.2
+
+Внешние текстуры выпущены ambientCG под [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). [Условия ambientCG](https://docs.ambientcg.com/license/). В проект включены только текстуры 1024 × 1024. Код и сцены из проектов-источников не используются.
+
+| Материал | Файлы в game/assets | Откуда получены |
+| --- | --- | --- |
+| [Ground037](https://ambientcg.com/view?id=Ground037) | ground037_alb_ht.png, ground037_nrm_rgh.png | [Terrain3D, каталог текстур и лицензия](https://github.com/TokisanGames/Terrain3D/tree/59ab115e145c98872286fcc1acda2d5060c971b0/project/demo/assets/textures) |
+| [Rock023](https://ambientcg.com/view?id=Rock023) | rock023_alb_ht.png, rock023_nrm_rgh.png | Тот же каталог Terrain3D |
+| [Ground048](https://ambientcg.com/view?id=Ground048) | Ground048_1K-JPG_Color.jpg | [driven-to-evolve](https://api.github.com/repos/necrashter/driven-to-evolve/git/blobs/6a60dc5ec8eb28dde51453cef3ce4526d871b1a9) |
+| [Ground054](https://ambientcg.com/view?id=Ground054) | Ground054_1K-JPG_Color.jpg | [mjbroekman/godot](https://api.github.com/repos/mjbroekman/godot/git/blobs/169a8a24e1e6c2f0bb93855ad4e7cbf9f8a3cd99) |
+| [Concrete020](https://ambientcg.com/view?id=Concrete020) | Concrete020_1K-JPG_Color.jpg | [driven-to-evolve](https://api.github.com/repos/necrashter/driven-to-evolve/git/blobs/d949d9e2ee97e014d2cdc787b21217e9e97af281) |
+
+Пары PNG хранят цвет с высотой в альфа-канале и нормали с шероховатостью. У них отключена коррекция прозрачных краёв. Цветовые карты читаются в sRGB, параметры поверхности — как данные. Все карты используют mip-уровни. Собственный mineral.png дополняет их микрорельефом. Цвет, масштаб и смешивание задаёт шейдер. Изображения владельца использованы только для визуального сравнения.

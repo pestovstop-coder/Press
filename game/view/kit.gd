@@ -106,11 +106,16 @@ func upload(parent: Node3D, grain: Texture2D) -> StandardMaterial3D:
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://view/patina.gdshader")
 	material.set_shader_parameter("grain",grain)
+	var slate := ShaderMaterial.new()
+	slate.shader = preload("res://view/slate.gdshader")
+	slate.set_shader_parameter("stone",preload("res://assets/rock023_alb_ht.png"))
+	slate.set_shader_parameter("bump",preload("res://assets/rock023_nrm_rgh.png"))
 	var bulb := StandardMaterial3D.new()
 	bulb.albedo_color = LIGHT
 	bulb.emission_enabled = true
 	bulb.emission = Color("ffce83")
 	for shape in batches:
+		var clump: ArrayMesh
 		var mesh: PrimitiveMesh
 		match shape:
 			"frond":
@@ -131,11 +136,17 @@ func upload(parent: Node3D, grain: Texture2D) -> StandardMaterial3D:
 				mesh.rings = 4 if shape=="bag" else 2
 			_:
 				mesh = BoxMesh.new()
-		mesh.material = bulb if shape=="bulb" else material
+		if shape=="sedge":
+			clump = _sedge_mesh()
+			var sedge := ShaderMaterial.new()
+			sedge.shader = preload("res://view/sedge.gdshader")
+			clump.surface_set_material(0,sedge)
+		else:
+			mesh.material = bulb if shape=="bulb" else (slate if shape=="stone" else material)
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		mm.mesh = mesh
+		mm.mesh = clump if clump else mesh
 		mm.instance_count = batches[shape].size()
 		for i in mm.instance_count:
 			mm.set_instance_transform(i,batches[shape][i][0])
@@ -144,3 +155,41 @@ func upload(parent: Node3D, grain: Texture2D) -> StandardMaterial3D:
 		node.multimesh = mm
 		parent.add_child(node)
 	return bulb
+
+## Одна открытая с тыла П-образная секция. Высота панелей 1,1 м.
+func position_module() -> void:
+	for i in 10:
+		var side := 0 if i<4 else (-1 if i<7 else 1)
+		var p := Vector3((i-1.5)*1.48,0,-1.7) if side==0 else Vector3(2.83*side,0,((i-4)%3-1)*1.26+0.12)
+		var rot := Vector3(0,0 if side==0 else PI/2,0)
+		var width := 1.46 if side==0 else 1.24
+		part(p+Vector3.UP*0.44,Vector3(width,1.16,0.48),CEMENT,rot)
+		part(p+Vector3.UP*1.04,Vector3(width,0.14,0.58),STEEL,rot)
+		part(p+Vector3.UP*0.13,Vector3(width,0.42,0.71),TAR,rot)
+		for dx in [-0.48,0.48]:
+			var foot := p+Vector3(width*dx,0.52,0).rotated(Vector3.UP,rot.y)
+			part(foot,Vector3(0.13,1.23,0.61),STEEL,rot)
+			part(foot+Vector3.UP*0.37,Vector3(0.14,0.17,0.64),PAINT,rot)
+	tube(-2.83,1.2,1.7,0.17,0.78,STEEL)
+	part(Vector3(-2.83,1.62,1.7),Vector3(0.24,0.18,0.24),LIGHT,Vector3.ZERO,"bulb")
+
+## Сложенная веером куртина. Один и тот же меш повторяется с разным разворотом.
+func _sedge_mesh() -> ArrayMesh:
+	var local_rng := RandomNumberGenerator.new()
+	local_rng.seed = 49
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 23:
+		var azimuth := i*2.39996
+		var axis := Vector3(cos(azimuth),0,sin(azimuth))
+		var base := axis*local_rng.randf_range(0.01,0.36)-Vector3.UP*0.08
+		var tip := axis*local_rng.randf_range(0.16,0.64)+Vector3.UP*local_rng.randf_range(0.24,0.82)
+		var width := axis.cross(Vector3.UP)*local_rng.randf_range(0.021,0.064)
+		st.set_uv(Vector2.ZERO)
+		st.add_vertex(base-width)
+		st.set_uv(Vector2.DOWN)
+		st.add_vertex(tip)
+		st.set_uv(Vector2.RIGHT)
+		st.add_vertex(base+width)
+	st.generate_normals()
+	return st.commit()
