@@ -3,11 +3,12 @@
 [ext_resource type="Script" path="res://tactical/tactical.gd" id="1"]
 [ext_resource type="PackedScene" path="res://space/space.tscn" id="2"]
 [ext_resource type="Script" path="res://tactical/camera.gd" id="3"]
-[ext_resource type="PackedScene" path="res://assets/ships/rubezh_v06.glb" id="4"]
+[ext_resource type="Resource" path="res://assets/ships/rubezh_rig.tres" id="4"]
+[ext_resource type="Script" path="res://tactical/plot.gd" id="5"]
 
 [node name="Tactical" type="Node3D"]
 script = ExtResource("1")
-ship_visual = ExtResource("4")
+rig = ExtResource("4")
 
 [node name="Ships" type="Node3D" parent="."]
 
@@ -24,3 +25,12 @@ script = ExtResource("3")
 remote_path = NodePath("../../Space/Distant")
 update_rotation = false
 update_scale = false
+
+[node name="Plot" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5")

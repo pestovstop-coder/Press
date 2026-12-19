@@ -1,0 +1,167 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://tactical/ship_rig.gd" id="1"]
+[ext_resource type="Script" path="res://tactical/mount.gd" id="2"]
+[ext_resource type="PackedScene" path="res://assets/ships/rubezh_v06.glb" id="3"]
+
+[sub_resource type="Resource" id="Socket_FWD"]
+script = ExtResource("2")
+path = NodePath("Socket_FWD")
+kind = 3
+
+[sub_resource type="Resource" id="Socket_AFT"]
+script = ExtResource("2")
+path = NodePath("Socket_AFT")
+kind = 3
+
+[sub_resource type="Resource" id="Port_MAIN_1"]
+script = ExtResource("2")
+path = NodePath("Port_MAIN_1")
+kind = 1
+thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("FX_MAIN_1")
+
+[sub_resource type="Resource" id="Port_MAIN_2"]
+script = ExtResource("2")
+path = NodePath("Port_MAIN_2")
+kind = 1
+thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("FX_MAIN_2")
+
+[sub_resource type="Resource" id="RCS_01"]
+script = ExtResource("2")
+path = NodePath("RCS_01")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+
+[sub_resource type="Resource" id="RCS_02"]
+script = ExtResource("2")
+path = NodePath("RCS_02")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+
+[sub_resource type="Resource" id="RCS_03"]
+script = ExtResource("2")
+path = NodePath("RCS_03")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+
+[sub_resource type="Resource" id="RCS_04"]
+script = ExtResource("2")
+path = NodePath("RCS_04")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+
+[sub_resource type="Resource" id="RCS_05"]
+script = ExtResource("2")
+path = NodePath("RCS_05")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+
+[sub_resource type="Resource" id="RCS_06"]
+script = ExtResource("2")
+path = NodePath("RCS_06")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+
+[sub_resource type="Resource" id="RCS_07"]
+script = ExtResource("2")
+path = NodePath("RCS_07")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+
+[sub_resource type="Resource" id="RCS_08"]
+script = ExtResource("2")
+path = NodePath("RCS_08")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+
+[sub_resource type="Resource" id="RCS_09"]
+script = ExtResource("2")
+path = NodePath("RCS_09")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+
+[sub_resource type="Resource" id="RCS_10"]
+script = ExtResource("2")
+path = NodePath("RCS_10")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+
+[sub_resource type="Resource" id="RCS_11"]
+script = ExtResource("2")
+path = NodePath("RCS_11")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+
+[sub_resource type="Resource" id="RCS_12"]
+script = ExtResource("2")
+path = NodePath("RCS_12")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+
+[sub_resource type="Resource" id="RCS_13"]
+script = ExtResource("2")
+path = NodePath("RCS_13")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+
+[sub_resource type="Resource" id="RCS_14"]
+script = ExtResource("2")
+path = NodePath("RCS_14")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+
+[sub_resource type="Resource" id="RCS_15"]
+script = ExtResource("2")
+path = NodePath("RCS_15")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+
+[sub_resource type="Resource" id="RCS_16"]
+script = ExtResource("2")
+path = NodePath("RCS_16")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+
+[sub_resource type="Resource" id="RCS_17"]
+script = ExtResource("2")
+path = NodePath("RCS_17")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+
+[sub_resource type="Resource" id="Port_RADAR"]
+script = ExtResource("2")
+path = NodePath("Port_RADAR")
+kind = 0
+
+[sub_resource type="Resource" id="Port_OPT_1"]
+script = ExtResource("2")
+path = NodePath("Port_OPT_1")
+kind = 0
+
+[sub_resource type="Resource" id="Port_OPT_2"]
+script = ExtResource("2")
+path = NodePath("Port_OPT_2")
+kind = 0
+
+[sub_resource type="Resource" id="Port_ANT_1"]
+script = ExtResource("2")
+path = NodePath("Port_ANT_1")
+kind = 0
+
+[sub_resource type="Resource" id="Port_ANT_2"]
+script = ExtResource("2")
+path = NodePath("Port_ANT_2")
+kind = 0
+
+[sub_resource type="Resource" id="Port_COMMS"]
+script = ExtResource("2")
+path = NodePath("Port_COMMS")
+kind = 0
+
+[resource]
+script = ExtResource("1")
+visual = ExtResource("3")
+callsign = "РУБЕЖ"
+mounts = Array[ExtResource("2")]([SubResource("Socket_FWD"), SubResource("Socket_AFT"), SubResource("Port_MAIN_1"), SubResource("Port_MAIN_2"), SubResource("RCS_01"), SubResource("RCS_02"), SubResource("RCS_03"), SubResource("RCS_04"), SubResource("RCS_05"), SubResource("RCS_06"), SubResource("RCS_07"), SubResource("RCS_08"), SubResource("RCS_09"), SubResource("RCS_10"), SubResource("RCS_11"), SubResource("RCS_12"), SubResource("RCS_13"), SubResource("RCS_14"), SubResource("RCS_15"), SubResource("RCS_16"), SubResource("RCS_17"), SubResource("Port_RADAR"), SubResource("Port_OPT_1"), SubResource("Port_OPT_2"), SubResource("Port_ANT_1"), SubResource("Port_ANT_2"), SubResource("Port_COMMS")])
