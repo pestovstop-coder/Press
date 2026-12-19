@@ -3,7 +3,7 @@
 В Git — только ссылки, комментарии и разрешённые авторские материалы. Референсы из чужих игр — ориентиры по общим принципам, не целевые модели для копирования.
 
 - Art: Falling Frontier (визуал), The Expanse (инженерная логика), современный промышленный дизайн.
-- Tactics: Battlestar Galactica Deadlock, NEBULOUS: Fleet Command.
+- Tactics: [Battlestar Galactica Deadlock](gameplay/README.md), NEBULOUS: Fleet Command.
 - Geometry / Components: отдельные примеры чистого hard surface и конструктивных элементов.
 - Утверждённые оригинальные концепты добавляются с датой, источником и кратким объяснением пригодных свойств.
 

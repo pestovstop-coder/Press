@@ -10,22 +10,55 @@ var tactical: Node3D
 var unit: Fleet.Ship
 
 
+const SPACING := Fleet.DEFAULT_SPACING_M
+const PROFILE = preload("res://assets/ships/rubezh_flight.tres")
+
+
 func _advance(ship: Fleet.Ship, ticks: int) -> void:
+	var p := ship.profile
 	for i in ticks:
 		var old := ship.velocity
 		var point := ship.position_m
-		Move.step(ship, 40.0, DT)
+		Move.step(ship, SPACING, DT)
 		var dv := ship.velocity - old
-		if Vector2(dv.x, dv.z).length() > 10.001 * DT or absf(dv.y) > 5.501 * DT \
-				or absf(ship.yaw_rate) > deg_to_rad(36.01) or point.distance_to(ship.position_m) > 0.71:
+		if Vector2(dv.x, dv.z).length() > maxf(p.braking, p.acceleration) * DT + 0.0001 \
+				or absf(dv.y) > p.climb_acceleration * DT + 0.0001 \
+				or absf(ship.yaw_rate) > deg_to_rad(p.turn_deg_s) + 0.0001 \
+				or point.distance_to(ship.position_m) > Vector2(p.max_speed, p.climb_speed).length() * DT + 0.003:
 			_check(false, "Скачок скорости, позиции или курса")
 			return
 
 
+func _turn(angle: float) -> void:
+	var ship := Fleet.Ship.new(&"Test", Vector3.ZERO, PROFILE)
+	ship.order_move(Vector3.FORWARD * 1500.0)
+	_advance(ship, 480)
+	_check(is_equal_approx(ship.velocity.length(), PROFILE.max_speed), "Предел скорости")
+	var target := ship.position_m + Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(angle)) * 700.0
+	ship.order_move(target)
+	var aligned := 0.0
+	var peak_side := 0.0
+	var ticks := 0
+	while ship.has_course and ticks < 3600:
+		_advance(ship, 1)
+		ticks += 1
+		var local := ship.orientation.inverse() * ship.velocity
+		peak_side = maxf(peak_side, absf(local.x))
+		if ticks == 60:
+			_check(ship.velocity.z < -25.0 and ship.braking, "Инерция и гашение скорости")
+		var nose := ship.orientation * Vector3.FORWARD
+		if aligned == 0.0 and nose.angle_to(target - ship.position_m) < deg_to_rad(1):
+			aligned = ticks * DT
+	print("turn=", angle, " aligned_s=%.2f peak_side_m_s=%.2f arrival_s=%.2f" % [aligned, peak_side, ticks * DT])
+	_check(aligned > 0.0 and peak_side < PROFILE.max_speed * 0.16, "Боковой снос")
+	_check(not ship.has_course and ship.position_m.distance_to(target) < 0.004, "Прибытие после поворота")
+
+
 func _motion() -> void:
-	var profile := Fleet.Profile.new()
+	for angle in [45.0, -90.0, 180.0]:
+		_turn(angle)
 	for length in [0.1, 4.0, 1000.0]:
-		var s := Fleet.Ship.new(&"Test", Vector3.ZERO, profile)
+		var s := Fleet.Ship.new(&"Test", Vector3.ZERO, PROFILE)
 		s.order_move(Vector3.FORWARD * length)
 		var ticks := 0
 		while s.has_course and ticks < 3000:
@@ -36,46 +69,29 @@ func _motion() -> void:
 		print("distance=", length, " time=", ticks * DT, " final=", point)
 		_check(not s.has_course and s.velocity == Vector3.ZERO and point == s.position_m
 			and point.distance_to(Vector3.FORWARD * length) < 0.004, "Прибытие и удержание позиции")
-	var ship := Fleet.Ship.new(&"Test", Vector3.ZERO, profile)
-	ship.order_move(Vector3.FORWARD * 700.0)
-	_advance(ship, 330)
-	_check(is_equal_approx(ship.velocity.length(), profile.max_speed), "Предел скорости")
-	var reversal := ship.position_m
-	ship.order_move(Vector3.BACK * 200.0)
-	_advance(ship, 60)
-	_check(ship.velocity.z < -29.9 and ship.position_m.z < reversal.z, "Потеря инерции")
-	_advance(ship, 260)
-	_check((ship.orientation * Vector3.FORWARD).dot(Vector3.BACK) > 0.999, "Разворот 180°")
-	_advance(ship, 800)
-	_check(not ship.has_course and ship.position_m.z == 200.0, "Прибытие после разворота")
-	ship.order_move(Vector3(600, 0, 200))
-	_advance(ship, 300)
-	ship.order_move(Vector3(100, 0, -500))
-	_advance(ship, 60)
-	_check(ship.velocity.x > 0 and ship.velocity.z < 0, "Плавная смена курса")
-	_advance(ship, 1800)
-	_check(not ship.has_course and ship.position_m == Vector3(100, 0, -500), "Второй маршрут")
-	ship.order_move(Vector3(100, 0, -900))
-	_advance(ship, 300)
+	var ship := Fleet.Ship.new(&"Test", Vector3.ZERO, PROFILE)
+	ship.order_move(Vector3.FORWARD * 900.0)
+	_advance(ship, 480)
 	var before := ship.position_m
 	ship.order_stop()
-	_advance(ship, 240)
-	print("stopping distance=", before.distance_to(ship.position_m))
-	_check(ship.velocity.is_zero_approx() and absf(before.distance_to(ship.position_m) - 80) < 0.02,
+	_advance(ship, 300)
+	var path := before.distance_to(ship.position_m)
+	print("stopping distance=", path)
+	_check(ship.velocity.is_zero_approx() and absf(path - PROFILE.max_speed ** 2 / (2 * PROFILE.braking)) < 0.02,
 		"Тормозной путь")
 	var heading := ship.orientation
 	for level in [1, 0, -1, 0]:
 		ship.order_level(level - ship.level)
-		_advance(ship, 420)
-		_check(ship.level == level and ship.position_m.y == level * 40 and ship.velocity.y == 0,
+		_advance(ship, 720)
+		_check(ship.level == level and ship.position_m.y == level * SPACING and ship.velocity.y == 0,
 			"Переход на уровень %d" % level)
 		_check(ship.orientation == heading, "Разворот при смене высоты")
 	ship.order_level(1)
-	_advance(ship, 130)
+	_advance(ship, 200)
 	ship.order_level(-1)
 	_advance(ship, 1)
 	_check(ship.velocity.y > 0.0, "Мгновенный реверс высоты")
-	_advance(ship, 500)
+	_advance(ship, 720)
 	_check(ship.position_m.y == 0 and ship.velocity.y == 0, "Возврат по высоте")
 
 
@@ -124,8 +140,9 @@ func _replacement() -> void:
 	camera = game.get_node("Tactical/Camera")
 	_click(camera.unproject_position(Vector3.ZERO))
 	_click(camera.unproject_position(Vector3(20, 0, 0)), MOUSE_BUTTON_RIGHT)
-	_simulate(400)
-	_check(game.fleet.ships[0].position_m.distance_to(Vector3(20, 0, 0)) < 0.01
+	_simulate(900)
+	var alt: Fleet.Ship = game.fleet.ships[0]
+	_check(not alt.has_course and alt.position_m.distance_to(Vector3(20, 0, 0)) < 0.01
 		and camera.clearance_m >= 18, "Подмена модели и габариты")
 
 
@@ -158,22 +175,31 @@ func _run() -> void:
 	await _shot("01_selection")
 	_key(KEY_F)
 	await process_frame
-	_wheel(-6)
-	_orbit(Vector2(-28, 90))
+	_wheel(-11)
+	_orbit(Vector2(-125, 45))
 	_simulate(0)
 	_check(not unit.has_course, "ПКМ-вращение вызвало приказ")
-	var point := Vector3(50, 0, -94)
+	var point := Vector3(0, 0, -140)
 	_click(camera.unproject_position(point), MOUSE_BUTTON_RIGHT)
-	_check(unit.has_course and unit.destination_xz.distance_to(Vector2(50, -94)) < 0.001, "Луч приказа")
+	_check(unit.has_course and unit.destination_xz.distance_to(Vector2(0, -140)) < 0.001, "Луч приказа")
 	_key(KEY_E)
 	await process_frame
-	_simulate(145)
-	await process_frame
 	var plot := tactical.get_node("Plot")
-	_check(unit.velocity.y > 0 and unit.velocity.z < 0 and plot.target_grid.visible, "Совместный ход")
+	for gap in [120, 135, 150]:
+		plot.spacing = gap
+		await process_frame
+		await _shot("height_%d" % gap)
+	plot.spacing = game.level_spacing_m
+	_simulate(200)
+	await process_frame
+	await process_frame
+	_check(unit.velocity.y > 0 and unit.velocity.z < 0 and plot.current_grid.visible
+		and is_equal_approx(plot.current_grid.position.y, unit.position_m.y), "Совместный ход")
+	_check(is_zero_approx(unit.orientation.get_euler().x) and tactical.get_node("Ships/Rubezh").basis.z.y < 0,
+		"Наклон должен затрагивать только отображение")
 	await _shot("02_ascent")
 	var old_dir := unit.velocity
-	var target := Vector3(30, 0, 88)
+	var target := Vector3(30, unit.position_m.y, 88)
 	_click(camera.unproject_position(target), MOUSE_BUTTON_RIGHT)
 	_check(unit.destination_xz.distance_to(Vector2(30, 88)) < 0.001 and unit.target_level == 1
 		and old_dir == unit.velocity, "Повторный приказ")
@@ -188,16 +214,17 @@ func _run() -> void:
 	await process_frame
 	_simulate(1)
 	_check(not unit.has_course and unit.braking and unit.velocity.y != 0, "Независимое торможение")
-	_simulate(450)
+	_simulate(800)
 	await process_frame
-	_check(unit.velocity == Vector3.ZERO and unit.position_m.y == 0.0 and not plot.target_grid.visible,
+	await process_frame
+	_check(unit.velocity == Vector3.ZERO and unit.position_m.y == 0.0 and is_zero_approx(plot.current_grid.position.y),
 		"Остановка и завершение перехода")
 	_key(KEY_F)
 	await process_frame
 	_simulate(0)
 	_check(camera.focus.distance_to(unit.position_m) < 0.01, "Фокус на выбранном корабле")
 	_wheel(-8)
-	_orbit(Vector2(70, 90))
+	_orbit(Vector2(70, 240))
 	_simulate(0)
 	_click(camera.unproject_position(unit.position_m + Vector3(90, 0, -94)), MOUSE_BUTTON_RIGHT)
 	_simulate(175)
@@ -205,16 +232,17 @@ func _run() -> void:
 	await _shot("04_course")
 	if not output.is_empty():
 		unit.order_move(unit.position_m + Vector3(500, 0, -500))
+		_simulate(600)
 		unit.order_level(-1)
 		game.set_physics_process(true)
 		await _sample("moving")
-		_check(unit.level == -1 and unit.velocity.length() > 30, "Ход в реальном времени")
+		_check(unit.position_m.y < -40 and unit.velocity.length() > 30, "Ход в реальном времени")
 	# Камера на минимальной дистанции ниже исходной сетки во время снижения.
 	game.set_physics_process(false)
 	unit.order_stop()
-	_simulate(480)
+	_simulate(800)
 	unit.order_level(1)
-	_simulate(420)
+	_simulate(800)
 	_key(KEY_F)
 	await process_frame
 	_wheel(30)
@@ -222,11 +250,13 @@ func _run() -> void:
 	unit.order_level(-1)
 	_simulate(210)
 	_check(camera.global_position.y < unit.level * game.level_spacing_m, "Высота камеры на снижении")
-	var low_target := Vector3(unit.position_m.x + 5.0, unit.target_level * game.level_spacing_m,
+	var low_target := Vector3(unit.position_m.x + 5.0, unit.position_m.y,
 		unit.position_m.z - 10.0)
 	_click(camera.unproject_position(low_target), MOUSE_BUTTON_RIGHT)
 	_check(unit.has_course and unit.destination_xz.distance_to(Vector2(low_target.x, low_target.z)) < 0.01,
 		"Новый приказ на снижении")
+	await process_frame
+	await _shot("05_close")
 	game.free()
 	_replacement()
 	print("FAILED" if failed else "OK: inertial flight, levels, input, camera, rig swap")

@@ -37,4 +37,5 @@ class Ship:
 
 
 var ships: Array[Ship] = []
-var level_spacing_m := 40.0
+const DEFAULT_SPACING_M := 120.0
+var level_spacing_m := DEFAULT_SPACING_M

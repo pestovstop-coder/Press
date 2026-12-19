@@ -5,6 +5,7 @@ const ShipRig = preload("res://tactical/ship_rig.gd")
 const CameraRig = preload("res://tactical/camera.gd")
 
 @export var rig: ShipRig
+@export_range(0.0, 5.0, 0.5) var climb_pitch_deg := 3.0
 @onready var camera: CameraRig = $Camera
 
 var fleet: FleetState
@@ -26,7 +27,8 @@ func show_fleet(state: FleetState) -> void:
 		body.add_child(model)
 		var bounds := rig.selection_box(model)
 		_boxes[ship.id] = bounds
-		camera.clearance_m = maxf(camera.clearance_m, bounds.end.y + 3.0)
+		var reach := maxf(absf(bounds.position.z), absf(bounds.end.z))
+		camera.clearance_m = maxf(camera.clearance_m, bounds.end.y + 3.0 + reach * sin(deg_to_rad(climb_pitch_deg)))
 		camera.min_distance = maxf(camera.min_distance, camera.clearance_m * 1.2)
 		camera.initial_distance = maxf(camera.initial_distance, bounds.size.length() * 1.22)
 		camera.max_distance = maxf(camera.max_distance, camera.initial_distance)
@@ -37,7 +39,9 @@ func show_fleet(state: FleetState) -> void:
 
 func sync_poses() -> void:
 	for ship in fleet.ships:
-		_views[ship.id].transform = Transform3D(Basis(ship.orientation), ship.position_m)
+		var pitch := deg_to_rad(climb_pitch_deg) * ship.velocity.y / ship.profile.climb_speed
+		var pose := Basis(ship.orientation) * Basis(Vector3.RIGHT, pitch)
+		_views[ship.id].transform = Transform3D(pose, ship.position_m)
 	if selected != null:
 		camera.track(selected.position_m)
 	elif not fleet.ships.is_empty():
@@ -60,17 +64,13 @@ func _select(pixel: Vector2) -> void:
 		$Plot.clear_selection()
 	else:
 		camera.track(selected.position_m)
-		$Plot.select(selected, _boxes[selected.id], rig.callsign, fleet.level_spacing_m)
+		$Plot.select(selected, _boxes[selected.id], rig.callsign, fleet.level_spacing_m, _views[selected.id])
 
 
 func _course(pixel: Vector2) -> void:
 	if selected == null:
 		return
-	# На снижении при близком зуме исходная сетка может быть над камерой.
-	var height := selected.level * fleet.level_spacing_m
-	if camera.global_position.y - height <= camera.near:
-		height = minf(selected.target_level * fleet.level_spacing_m, selected.position_m.y)
-	var plane := Plane(Vector3.UP, height)
+	var plane := Plane(Vector3.UP, selected.position_m.y)
 	var ray := camera.project_ray_normal(pixel)
 	if ray.y >= -0.001:
 		return

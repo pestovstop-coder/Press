@@ -11,34 +11,71 @@ static func _approach(distance: float, limit: float, brake: float, dt: float) ->
 	return minf(limit, sqrt(margin * margin + 2.0 * brake * distance) - margin)
 
 
+# На полном ходу сначала гасим старый импульс. По мере замедления
+# разрешаем более крутой поворот. Учитываем время остановки вращения.
+static func _steer(ship: Fleet.Ship, offset: Vector2, speed: float, dt: float) -> Vector2:
+	var p := ship.profile
+	var yaw := ship.orientation.get_euler().y
+	var angle := angle_difference(yaw, atan2(-offset.x, -offset.y))
+	var turn_accel := deg_to_rad(p.turn_accel_deg_s2)
+	var limit := deg_to_rad(p.turn_deg_s) * lerpf(1.0, 0.22, smoothstep(0.0, p.max_speed, speed))
+	var rate := signf(angle) * _approach(absf(angle), limit, turn_accel, dt)
+	ship.yaw_rate = move_toward(ship.yaw_rate, rate, turn_accel * dt)
+	var turn := ship.yaw_rate * dt
+	ship.orientation = Quaternion(Vector3.UP, yaw + turn)
+
+	# Пока нос отвёрнут, торможение направлено против текущей скорости.
+	# При довороте тяга нарастает вдоль оси корпуса с малой поправкой к цели.
+	var error := absf(angle - turn)
+	var throttle := 1.0 - smoothstep(0.0, deg_to_rad(p.thrust_cutoff_deg), error)
+	var forward := Vector2(-sin(yaw + turn), -cos(yaw + turn))
+	# На коротком плече нет запаса места для дуги. Точнее выдерживаем
+	# направление к точке и ограничиваем также скорость подхода.
+	var stopping_distance := p.max_speed * p.max_speed / (2.0 * p.braking)
+	var arc := smoothstep(0.0, stopping_distance, offset.length())
+	var direction := offset.normalized().slerp(forward, 0.75 * arc)
+	return direction * (_approach(offset.length(), p.max_speed, p.braking, dt) * throttle)
+
+
 static func step(ship: Fleet.Ship, spacing: float, dt: float) -> void:
 	var p := ship.profile
 	var old := ship.velocity
 	var pos := Vector2(ship.position_m.x, ship.position_m.z)
 	var velocity := Vector2(old.x, old.z)
 	var desired := Vector2.ZERO
-	ship.yaw_rate = 0.0
+	var offset := ship.destination_xz - pos
+	var distance := offset.length()
+	# На последнем метре убираем остаточное рассогласование малой тягой.
+	# Иначе сантиметры боковой ошибки могут вызвать полный оборот корпуса.
+	var trim := distance < 1.0 and velocity.length_squared() <= 2.0 * p.lateral_acceleration
+	if not ship.has_course or trim:
+		ship.yaw_rate = move_toward(ship.yaw_rate, 0.0, deg_to_rad(p.turn_accel_deg_s2) * dt)
+		ship.orientation = Quaternion(Vector3.UP, ship.yaw_rate * dt) * ship.orientation
 	if ship.has_course:
-		var offset := ship.destination_xz - pos
-		var distance := offset.length()
 		if distance < 0.003 and velocity.length() <= p.braking * dt:
 			pos = ship.destination_xz
 			velocity = Vector2.ZERO
 			ship.has_course = false
+			ship.yaw_rate = 0.0
+		elif trim:
+			desired = offset.normalized() * _approach(distance, p.max_speed, p.lateral_acceleration, dt)
 		else:
-			desired = offset.normalized() * _approach(distance, p.max_speed, p.braking, dt)
-			if distance > 0.1:
-				var yaw := ship.orientation.get_euler().y
-				var angle := angle_difference(yaw, atan2(-offset.x, -offset.y))
-				var limit := deg_to_rad(p.turn_deg_s) * dt
-				var turn := clampf(angle, -limit, limit)
-				ship.orientation = Quaternion(Vector3.UP, yaw + turn)
-				ship.yaw_rate = turn / dt
+			desired = _steer(ship, offset, velocity.length(), dt)
 
 	# При смене курса сохраняем прежний импульс и ограничиваем изменение всего вектора.
-	var slowing := velocity.dot(desired - velocity) < 0.0
+	var slowing := desired.length_squared() < velocity.length_squared()
 	var rate := p.braking if slowing else p.acceleration
+	if trim and not slowing:
+		rate = minf(rate, p.lateral_acceleration)
 	var next := velocity.move_toward(desired, rate * dt)
+	# На ходу боковая коррекция слабее маршевой тяги. При остановке
+	# сохраняем возможность погасить импульс независимо от ориентации.
+	if not desired.is_zero_approx():
+		var right := ship.orientation * Vector3.RIGHT
+		var axis := Vector2(right.x, right.z)
+		var side := (next - velocity).dot(axis)
+		var cap := p.lateral_acceleration * dt
+		next -= axis * (side - clampf(side, -cap, cap))
 	ship.braking = next.length_squared() < velocity.length_squared() - 0.00001
 	pos += (velocity + next) * (0.5 * dt)
 

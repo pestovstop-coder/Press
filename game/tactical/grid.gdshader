@@ -19,8 +19,8 @@ float lines(vec2 p) {
 
 void fragment() {
 	vec2 coords = world.xz / step_m;
-	float fade = 1.0 - smoothstep(0.08, 0.49, length(UV - 0.5));
-	float coverage = 0.18 * lines(coords) + 0.14 * lines(coords / 5.0);
+	float fade = 1.0 - smoothstep(0.06, 0.43, length(UV - 0.5));
+	float coverage = 0.085 * lines(coords) + 0.095 * lines(coords / 5.0);
 	ALBEDO = tint;
 	ALPHA = fade * coverage;
 }

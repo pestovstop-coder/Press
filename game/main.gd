@@ -3,7 +3,7 @@ extends Node
 const FleetState = preload("res://core/fleet_state.gd")
 const Movement = preload("res://core/movement.gd")
 
-@export_range(5.0, 500.0, 1.0, "or_greater") var level_spacing_m := 40.0
+@export_range(5.0, 500.0, 1.0, "or_greater") var level_spacing_m := FleetState.DEFAULT_SPACING_M
 @export var flight: FleetState.Profile = preload("res://assets/ships/rubezh_flight.tres")
 
 var fleet := FleetState.new()
