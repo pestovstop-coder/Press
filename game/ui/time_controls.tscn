@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/time_controls.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="Active"]
+bg_color = Color(1, 0.742, 0.36, 1)
+
+[node name="TimeControls" type="PanelContainer"]
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 24.0
+grow_horizontal = 2
+mouse_force_pass_scroll_events = false
+script = ExtResource("1")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Elapsed" type="Label" parent="Row"]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Value"
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+
+[node name="Pause" type="Button" parent="Row"]
+custom_minimum_size = Vector2(76, 32)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "Пробел — пауза или продолжение"
+theme_override_colors/font_pressed_color = Color(0.055, 0.075, 0.09, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.055, 0.075, 0.09, 1)
+theme_override_styles/pressed = SubResource("Active")
+theme_override_styles/hover_pressed = SubResource("Active")
+toggle_mode = true
+text = "ПАУЗА"
+
+[node name="Normal" type="Button" parent="Row"]
+custom_minimum_size = Vector2(41, 32)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "1 — нормальная скорость"
+theme_override_colors/font_pressed_color = Color(0.055, 0.075, 0.09, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.055, 0.075, 0.09, 1)
+theme_override_styles/pressed = SubResource("Active")
+theme_override_styles/hover_pressed = SubResource("Active")
+toggle_mode = true
+text = "1×"
+
+[node name="Double" type="Button" parent="Row"]
+custom_minimum_size = Vector2(41, 32)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "2 — двойная скорость"
+theme_override_colors/font_pressed_color = Color(0.055, 0.075, 0.09, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.055, 0.075, 0.09, 1)
+theme_override_styles/pressed = SubResource("Active")
+theme_override_styles/hover_pressed = SubResource("Active")
+toggle_mode = true
+text = "2×"

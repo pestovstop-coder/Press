@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://ui/tactical_hud.gd" id="1"]
 [ext_resource type="Theme" path="res://ui/tactical_theme.tres" id="2"]
 [ext_resource type="PackedScene" path="res://ui/ship_info.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://ui/time_controls.tscn" id="4"]
 
 [node name="HUD" type="Control"]
 anchors_preset = 15
@@ -115,10 +116,13 @@ visible = false
 layout_mode = 1
 anchor_left = 0.5
 anchor_right = 0.5
-offset_top = 24.0
+offset_top = 72.0
 grow_horizontal = 2
 horizontal_alignment = 1
 mouse_filter = 2
 theme_type_variation = &"Small"
 theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.09, 1)
 theme_override_constants/outline_size = 5
+
+[node name="TimeControls" parent="." instance=ExtResource("4")]
+layout_mode = 1
