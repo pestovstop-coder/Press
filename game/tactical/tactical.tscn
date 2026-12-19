@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tactical/tactical.gd" id="1"]
+[ext_resource type="PackedScene" path="res://space/space.tscn" id="2"]
+[ext_resource type="Script" path="res://tactical/camera.gd" id="3"]
+[ext_resource type="PackedScene" path="res://assets/ships/rubezh_v06.glb" id="4"]
+
+[node name="Tactical" type="Node3D"]
+script = ExtResource("1")
+ship_visual = ExtResource("4")
+
+[node name="Ships" type="Node3D" parent="."]
+
+[node name="Space" parent="." instance=ExtResource("2")]
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+fov = 33.0
+near = 0.5
+far = 32000.0
+script = ExtResource("3")
+
+[node name="SkyTranslation" type="RemoteTransform3D" parent="Camera"]
+remote_path = NodePath("../../Space/Distant")
+update_rotation = false
+update_scale = false
