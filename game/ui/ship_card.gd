@@ -42,15 +42,19 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 0, 3, size.y), color)
 	elif highlighted:
 		draw_rect(Rect2(Vector2.ZERO, size), color, false, 1)
-	# Условный силуэт в плане, общий для всех временных сборок.
+	# План корпуса. Две половины, просвет в носу и кормовые сопла.
 	var origin := Vector2(26, size.y * 0.5)
-	var half := PackedVector2Array([Vector2(1, -17), Vector2(5, -12), Vector2(6, -2),
-		Vector2(10, 5), Vector2(10, 11), Vector2(6, 9), Vector2(5, 15), Vector2(1, 15)])
+	var half := PackedVector2Array([Vector2(-16, 0), Vector2(10, 0), Vector2(11, 1),
+		Vector2(19, 1), Vector2(16, 4), Vector2(3, 5), Vector2(-1, 8),
+		Vector2(-14, 8), Vector2(-16, 6)])
 	for side in [-1, 1]:
 		var points := PackedVector2Array()
 		for p in half:
-			points.append(origin + Vector2(p.x * side, p.y))
+			points.append(origin + Vector2(p.x, p.y * side))
 		draw_colored_polygon(points, color)
+		draw_line(origin + Vector2(-19, side * 2), origin + Vector2(-19, side * 6), color, 2)
+		draw_line(origin + Vector2(-14, side * 4), origin + Vector2(-3, side * 4), Color("182026"), 1)
+	draw_circle(origin, 2, Color("182026"))
 
 
 func _draw_focus() -> void:

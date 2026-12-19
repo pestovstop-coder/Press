@@ -20,6 +20,30 @@ func _ready() -> void:
 	%Brake.pressed.connect(command_requested.emit.bind(KEY_B))
 	%Brake.tooltip_text = "Погасить горизонтальный ход, сохранив приказ по высоте"
 	resized.connect(_fit_list)
+	%Lower.draw.connect(_draw_order.bind(%Lower, "Q", "Ниже", 1))
+	%Brake.draw.connect(_draw_order.bind(%Brake, "B", "Стоп", 0))
+	%Raise.draw.connect(_draw_order.bind(%Raise, "E", "Выше", -1))
+	$Roster.draw.connect(_insignia)
+
+
+func _insignia() -> void:
+	for i in 2:
+		var a := Vector2(8 + i * 4, 20)
+		$Roster.draw_line(a, a + Vector2(4, -10), get_theme_color("font_color", "Accent"), 2, true)
+
+
+func _draw_order(btn: Button, key: String, caption: String, direction: int) -> void:
+	var ink := btn.get_theme_color("font_disabled_color" if btn.disabled else "font_color")
+	var font := btn.get_theme_font("font")
+	var center := Vector2(19, btn.size.y * 0.5)
+	if direction == 0:
+		btn.draw_rect(Rect2(center - Vector2(4, 4), Vector2(8, 8)), ink)
+	else:
+		for x in [-1, 1]:
+			btn.draw_line(center + Vector2(0, 3 * direction), center + Vector2(x * 6, -3 * direction), ink, 1.5, true)
+	btn.draw_string(font, Vector2(35, 22), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ink)
+	btn.draw_rect(Rect2(btn.size.x - 31, 8, 19, 18), Color(ink, 0.36), false)
+	btn.draw_string(font, Vector2(btn.size.x - 31, 21), key, HORIZONTAL_ALIGNMENT_CENTER, 19, 12, ink)
 
 
 func bind_fleet(state: Fleet) -> void:
@@ -83,9 +107,9 @@ func _refresh() -> void:
 	%Raise.disabled = selected.level_after(1) == selected.target_level
 	%Brake.disabled = not selected.has_course and Vector2(selected.velocity.x, selected.velocity.z).is_zero_approx()
 	if $Debug.visible:
-		$Debug.text = "%s   XYZ %s м   V %s м/с\nУскорение %s м/с²   Рыскание %.2f °/с" % [
+		$Debug.text = "%s   XYZ %s м   V %s м/с\nУскорение %s м/с²   Рыскание %.2f °/с   braking=%s" % [
 			selected.id, selected.position_m.snappedf(0.1), selected.velocity.snappedf(0.1),
-			selected.local_acceleration.snappedf(0.1), rad_to_deg(selected.yaw_rate)]
+			selected.local_acceleration.snappedf(0.1), rad_to_deg(selected.yaw_rate), selected.braking]
 
 
 func _process(_delta: float) -> void:

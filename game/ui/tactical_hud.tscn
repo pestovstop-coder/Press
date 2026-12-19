@@ -18,12 +18,12 @@ script = ExtResource("1")
 layout_mode = 1
 offset_left = 22.0
 offset_top = 24.0
-offset_right = 304.0
+offset_right = 260.0
 mouse_force_pass_scroll_events = false
 
 [node name="Stack" type="VBoxContainer" parent="Roster"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 5
 
 [node name="Header" type="HBoxContainer" parent="Roster/Stack"]
 layout_mode = 2
@@ -33,7 +33,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Small"
 mouse_filter = 2
-text = "СОЕДИНЕНИЕ"
+text = "    У12     /     СОЕДИНЕНИЕ"
 size_flags_horizontal = 3
 
 [node name="Count" type="Label" parent="Roster/Stack/Header"]
@@ -52,7 +52,7 @@ mouse_force_pass_scroll_events = false
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 4
+theme_override_constants/separation = 2
 
 [node name="Info" parent="." instance=ExtResource("3")]
 visible = false
@@ -60,19 +60,19 @@ layout_mode = 1
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 22.0
-offset_top = -170.0
-offset_right = 304.0
-offset_bottom = -24.0
+offset_top = -122.0
+offset_right = 414.0
+offset_bottom = -60.0
 grow_vertical = 0
 
 [node name="Commands" type="PanelContainer" parent="."]
 visible = false
 layout_mode = 1
-anchor_left = 0.5
 anchor_top = 1.0
-anchor_right = 0.5
 anchor_bottom = 1.0
-offset_top = -76.0
+offset_left = 22.0
+offset_right = 414.0
+offset_top = -58.0
 offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 0
@@ -81,31 +81,34 @@ theme_type_variation = &"CommandBar"
 
 [node name="Row" type="HBoxContainer" parent="Commands"]
 layout_mode = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 2
 
 [node name="Lower" type="Button" parent="Commands/Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(104, 40)
+custom_minimum_size = Vector2(104, 34)
+size_flags_horizontal = 3
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-text = "Q   Ниже"
+accessibility_name = "Ниже"
 
 [node name="Brake" type="Button" parent="Commands/Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(104, 40)
+custom_minimum_size = Vector2(104, 34)
+size_flags_horizontal = 3
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-text = "B   Стоп"
+accessibility_name = "Стоп"
 
 [node name="Raise" type="Button" parent="Commands/Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(104, 40)
+custom_minimum_size = Vector2(104, 34)
+size_flags_horizontal = 3
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-text = "E   Выше"
+accessibility_name = "Выше"
 
 [node name="Debug" type="Label" parent="."]
 visible = false

@@ -59,7 +59,25 @@ func _turn(angle: float) -> void:
 	_check(not ship.has_course and ship.position_m.distance_to(target) < 0.004, "Прибытие после поворота")
 
 
+func _status_stability() -> void:
+	var info := preload("res://ui/ship_info.tscn").instantiate()
+	var ship := Fleet.Ship.new(&"Test", Vector3.ZERO, PROFILE)
+	ship.velocity = Vector3.FORWARD * PROFILE.max_speed
+	ship.order_move(Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(10)) * 1500)
+	var previous := ""
+	var changes := 0
+	for tick in 3600:
+		Move.step(ship, SPACING, DT)
+		var status: String = info._status(ship)
+		if status != previous:
+			changes += 1
+			previous = status
+	_check(changes <= 5 and previous == "Стоянка", "Мигание этапов приказа")
+	info.free()
+
+
 func _motion() -> void:
+	_status_stability()
 	for angle in [45.0, -90.0, 180.0]:
 		_turn(angle)
 	for length in [0.1, 4.0, 1000.0]:
@@ -273,6 +291,8 @@ func _run() -> void:
 	_check(tactical.selected == unit, "Выбор")
 	await _hud_input()
 	_click(Vector2(650, 50))
+	await process_frame
+	await _shot("00_idle")
 	_click(Vector2(210, 510), MOUSE_BUTTON_RIGHT)
 	_check(tactical.selected == null and not unit.has_course, "Снятие выбора")
 	_click(camera.unproject_position(unit.position_m))
@@ -301,7 +321,7 @@ func _run() -> void:
 		and is_zero_approx(plot.current_grid.position.y), "Совместный ход")
 	_check(is_zero_approx(unit.orientation.get_euler().x) and tactical.get_node("Ships/Rubezh").basis.z.y < 0,
 		"Наклон должен затрагивать только отображение")
-	_check(info.get_node("%Level").text == "0" and info.get_node("%Target").visible
+	_check(info.get_node("%Level").text == "УР. 0" and info.get_node("%Target").visible
 		and info.get_node("%Target").text.ends_with("+1") and info.get_node("%Status").text != "Стоянка"
 		and info.get_node("%Speed").text == ("%.1f" % unit.velocity.length()).replace(".", ",") + " м/с",
 		"Показания панели на ходу")
@@ -375,7 +395,7 @@ func _run() -> void:
 	_simulate(600)
 	await process_frame
 	await process_frame
-	_check(unit.level == -1 and info.get_node("%Level").text == "-1", "Уровень −1")
+	_check(unit.level == -1 and info.get_node("%Level").text == "УР. -1", "Уровень −1")
 	await _shot("07_lower")
 	game.free()
 	await _many_ships()
