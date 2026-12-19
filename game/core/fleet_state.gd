@@ -5,6 +5,8 @@ const Profile = preload("res://core/flight_profile.gd")
 
 class Ship:
 	var id: StringName
+	var callsign: String
+	var ship_class: String
 	var profile: Profile
 	var position_m: Vector3
 	var orientation := Quaternion.IDENTITY
@@ -21,6 +23,7 @@ class Ship:
 
 	func _init(ship_id: StringName, offset_m: Vector3, flight: Profile) -> void:
 		id = ship_id
+		callsign = str(ship_id)
 		position_m = offset_m
 		profile = flight
 
@@ -31,9 +34,12 @@ class Ship:
 	func order_stop() -> void:
 		has_course = false
 
+	func level_after(step: int) -> int:
+		return clampi(target_level + signi(step), maxi(level - 1, -1), mini(level + 1, 1))
+
 	func order_level(step: int) -> void:
 		# Можно вернуться в полёте, но нельзя пропустить промежуточный уровень.
-		target_level = clampi(target_level + signi(step), maxi(level - 1, -1), mini(level + 1, 1))
+		target_level = level_after(step)
 
 
 var ships: Array[Ship] = []

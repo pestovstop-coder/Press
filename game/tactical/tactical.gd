@@ -10,6 +10,7 @@ const CameraRig = preload("res://tactical/camera.gd")
 
 var fleet: FleetState
 var selected: FleetState.Ship
+var _pointer := Vector2.ZERO
 var _boxes: Dictionary[StringName, AABB] = {}
 var _views: Dictionary[StringName, Node3D] = {}
 
@@ -17,6 +18,10 @@ var _views: Dictionary[StringName, Node3D] = {}
 func show_fleet(state: FleetState) -> void:
 	fleet = state
 	camera.course_click.connect(_course)
+	$HUD.ship_requested.connect(_choose)
+	$HUD.command_requested.connect(_command)
+	$HUD.bind_fleet(fleet)
+	$Plot.fleet = fleet
 	for ship in fleet.ships:
 		var body := Node3D.new()
 		body.name = ship.id
@@ -48,28 +53,55 @@ func sync_poses() -> void:
 		camera.track(fleet.ships[0].position_m)
 
 
-func _select(pixel: Vector2) -> void:
+func _pick(pixel: Vector2) -> FleetState.Ship:
 	var eye := camera.project_ray_origin(pixel)
 	var ray := camera.project_ray_normal(pixel)
 	var nearest := INF
-	selected = null
+	var result: FleetState.Ship
 	for ship in fleet.ships:
 		var inverse := _views[ship.id].global_transform.affine_inverse()
 		var start := inverse * eye
 		var hit: Variant = _boxes[ship.id].intersects_ray(start, inverse.basis * ray)
 		if hit != null and start.distance_to(hit) < nearest:
-			selected = ship
+			result = ship
 			nearest = start.distance_to(hit)
-	if selected == null:
+	return result
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouse:
+		_pointer = event.position
+
+
+func _process(_delta: float) -> void:
+	if fleet == null:
+		return
+	var over := get_viewport().gui_get_hovered_control()
+	var hovered: FleetState.Ship = $HUD.hovered_ship() if over else _pick(_pointer)
+	$Plot.hovered = hovered
+	$HUD.highlight(hovered)
+
+
+func _select(pixel: Vector2) -> void:
+	_choose(_pick(pixel))
+
+
+func _choose(ship: FleetState.Ship, focus := false) -> void:
+	selected = ship
+	$HUD.set_selected(ship)
+	if ship == null:
 		$Plot.clear_selection()
-	else:
-		camera.track(selected.position_m)
-		$Plot.select(selected, _boxes[selected.id], rig.callsign, fleet.level_spacing_m, _views[selected.id])
+		return
+	camera.track(ship.position_m)
+	if focus:
+		camera.focus_ship()
+	$Plot.select(ship, _boxes[ship.id], _views[ship.id])
 
 
 func _course(pixel: Vector2) -> void:
 	if selected == null:
 		return
+	# Опорная сетка Y = 0 может оказаться над камерой. Приказ остаётся на высоте корабля.
 	var plane := Plane(Vector3.UP, selected.position_m.y)
 	var ray := camera.project_ray_normal(pixel)
 	if ray.y >= -0.001:
@@ -79,19 +111,24 @@ func _course(pixel: Vector2) -> void:
 		selected.order_move(point)
 
 
+func _command(key: Key) -> void:
+	if selected == null:
+		return
+	match key:
+		KEY_Q:
+			selected.order_level(-1)
+		KEY_E:
+			selected.order_level(1)
+		KEY_B:
+			selected.order_stop()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_select(event.position)
-	elif selected != null and event is InputEventKey and event.pressed and not event.echo:
-		match event.physical_keycode:
-			KEY_Q:
-				selected.order_level(-1)
-			KEY_E:
-				selected.order_level(1)
-			KEY_B:
-				selected.order_stop()
-			_:
-				return
+	elif selected != null and event is InputEventKey and event.pressed and not event.echo \
+			and event.physical_keycode in [KEY_Q, KEY_E, KEY_B]:
+		_command(event.physical_keycode)
 	else:
 		return
 	get_viewport().set_input_as_handled()

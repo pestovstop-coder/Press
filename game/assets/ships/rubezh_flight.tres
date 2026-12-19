@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-max_speed = 36.0
+max_speed = 40.0
 acceleration = 5.0
 lateral_acceleration = 2.0
 braking = 8.0

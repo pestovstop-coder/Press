@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://tactical/camera.gd" id="3"]
 [ext_resource type="Resource" path="res://assets/ships/rubezh_rig.tres" id="4"]
 [ext_resource type="Script" path="res://tactical/plot.gd" id="5"]
+[ext_resource type="PackedScene" path="res://ui/tactical_hud.tscn" id="6"]
 
 [node name="Tactical" type="Node3D"]
 script = ExtResource("1")
@@ -34,3 +35,5 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("5")
+
+[node name="HUD" parent="." instance=ExtResource("6")]

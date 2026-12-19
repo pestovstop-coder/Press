@@ -4,6 +4,7 @@ const Mount = preload("res://tactical/mount.gd")
 
 @export var visual: PackedScene
 @export var callsign: String
+@export var ship_class: String
 @export var mounts: Array[Mount] = []
 
 

@@ -38,6 +38,7 @@ func _turn(angle: float) -> void:
 	ship.order_move(target)
 	var aligned := 0.0
 	var peak_side := 0.0
+	var min_speed := PROFILE.max_speed
 	var ticks := 0
 	while ship.has_course and ticks < 3600:
 		_advance(ship, 1)
@@ -46,10 +47,14 @@ func _turn(angle: float) -> void:
 		peak_side = maxf(peak_side, absf(local.x))
 		if ticks == 60:
 			_check(ship.velocity.z < -25.0 and ship.braking, "Инерция и гашение скорости")
+		if aligned == 0.0:
+			min_speed = minf(min_speed, ship.velocity.length())
 		var nose := ship.orientation * Vector3.FORWARD
 		if aligned == 0.0 and nose.angle_to(target - ship.position_m) < deg_to_rad(1):
 			aligned = ticks * DT
-	print("turn=", angle, " aligned_s=%.2f peak_side_m_s=%.2f arrival_s=%.2f" % [aligned, peak_side, ticks * DT])
+	print("turn=", angle, " aligned_s=%.2f peak_side_m_s=%.2f min_m_s=%.2f arrival_s=%.2f" % [
+		aligned, peak_side, min_speed, ticks * DT])
+	_check(min_speed > 0.1 * PROFILE.max_speed, "Потеря хода до окончания разворота")
 	_check(aligned > 0.0 and peak_side < PROFILE.max_speed * 0.16, "Боковой снос")
 	_check(not ship.has_course and ship.position_m.distance_to(target) < 0.004, "Прибытие после поворота")
 
@@ -74,7 +79,7 @@ func _motion() -> void:
 	_advance(ship, 480)
 	var before := ship.position_m
 	ship.order_stop()
-	_advance(ship, 300)
+	_advance(ship, 301)
 	var path := before.distance_to(ship.position_m)
 	print("stopping distance=", path)
 	_check(ship.velocity.is_zero_approx() and absf(path - PROFILE.max_speed ** 2 / (2 * PROFILE.braking)) < 0.02,
@@ -146,6 +151,107 @@ func _replacement() -> void:
 		and camera.clearance_m >= 18, "Подмена модели и габариты")
 
 
+func _move_pointer(pixel: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = pixel
+	event.global_position = pixel
+	root.push_input(event, true)
+
+
+func _hud_input() -> void:
+	var hud := tactical.get_node("HUD")
+	var card: Button = hud.cards[unit.id]
+	var pixel := card.get_global_rect().get_center()
+	_check(card.button_pressed and hud.selected == unit and hud.get_node("Info").visible, "Сцена → HUD")
+	_click(Vector2(650, 50))
+	_check(tactical.selected == null and not card.button_pressed and not hud.get_node("Info").visible,
+		"Снятие выбора через сцену")
+	_click(pixel)
+	_check(tactical.selected == unit and card.button_pressed, "HUD → сцена")
+	_drag(MOUSE_BUTTON_MASK_MIDDLE, Vector2(70, 50))
+	_simulate(0)
+	_check(camera.focus.length() > 1, "Тестовое смещение камеры")
+	_click(card.get_node("Focus").get_global_rect().get_center())
+	_simulate(0)
+	_check(camera.focus.length() < 0.01 and tactical.selected == unit, "Фокус через карточку")
+	var before := camera.distance
+	for panel in [card, hud.get_node("Info"), hud.get_node("Commands")]:
+		var pos: Vector2 = panel.get_global_rect().get_center()
+		_click(pos, MOUSE_BUTTON_RIGHT)
+		_click(pos, MOUSE_BUTTON_WHEEL_DOWN)
+	_simulate(0)
+	_check(not unit.has_course and is_equal_approx(camera.distance, before), "ПКМ или зум сквозь HUD")
+	_key(KEY_F3)
+	await process_frame
+	await process_frame
+	_check(hud.get_node("Debug").visible and not hud.get_node("Debug").text.is_empty(), "Диагностика")
+	_key(KEY_F3)
+	await process_frame
+
+
+# Только в тесте. Три видимых корпуса, остальные за кадром для прокрутки.
+func _many_ships() -> void:
+	var fleet := Fleet.new()
+	for i in 12:
+		var obj := Fleet.Ship.new(StringName("Ship%d" % i), Vector3(3000 + 80 * i, 0, 0), PROFILE)
+		obj.callsign = "БОРТ %02d" % (i + 1)
+		obj.ship_class = "Корвет"
+		if i < 3:
+			obj.level = [0, 1, -1][i]
+			obj.target_level = obj.level
+			obj.position_m = Vector3(-obj.level * 173, obj.level * SPACING, 0)
+			obj.orientation = Quaternion(Vector3.UP, deg_to_rad(52.0))
+		fleet.ships.append(obj)
+	var scene := (load("res://tactical/tactical.tscn") as PackedScene).instantiate()
+	root.add_child(scene)
+	scene.show_fleet(fleet)
+	camera = scene.get_node("Camera")
+	camera.initial_angles = Vector2(0, 28)
+	# В квадратном headless-окне оставляем место слева под список.
+	var viewport_size := root.get_visible_rect().size
+	camera.initial_distance = 710.0 * maxf(1.0, 1.65 * viewport_size.y / viewport_size.x)
+	camera.set_anchor(Vector3.ZERO)
+	await process_frame
+	await process_frame
+	var hud := scene.get_node("HUD")
+	var plot := scene.get_node("Plot")
+	var first := fleet.ships[0]
+	var high := fleet.ships[1]
+	var low := fleet.ships[2]
+	var card: Button = hud.cards[high.id]
+	_check(hud.cards.size() == 12 and plot.current_grid.visible, "Временное соединение")
+	_click(camera.unproject_position(first.position_m))
+	_move_pointer(camera.unproject_position(high.position_m))
+	await process_frame
+	await process_frame
+	_check(plot.hovered == high and card.highlighted and hud.selected == first, "Наведение в сцене")
+	_check(plot.current_grid.position.y == 0, "Общая плоскость")
+	for item in [high, low]:
+		var foot := Vector3(item.position_m.x, 0, item.position_m.z)
+		var end: Vector2 = plot._endpoint(item.position_m, foot)
+		_check(end.distance_to(camera.unproject_position(foot)) < 0.01, "Проекция на нулевой уровень")
+	await _shot("06_formation")
+	_click(card.get_global_rect().get_center())
+	_check(scene.selected == high and card.button_pressed and not hud.cards[first.id].button_pressed,
+		"Выбор второго корабля")
+	_move_pointer(hud.cards[low.id].get_global_rect().get_center())
+	await process_frame
+	await process_frame
+	_check(plot.hovered == low, "Наведение в списке")
+	var scroll := hud.get_node("%Scroll") as ScrollContainer
+	_click(card.get_global_rect().get_center(), MOUSE_BUTTON_WHEEL_DOWN)
+	camera._process(1.0)
+	print("roster rows=", hud.cards.size()," view=",scroll.size," content=",hud.get_node("%Cards").size," scroll=",scroll.scroll_vertical," distance=",camera.distance)
+	_check(scroll.scroll_vertical > 0 and is_equal_approx(camera.distance, camera.initial_distance), "Прокрутка без зума")
+	_click(camera.unproject_position(low.position_m))
+	_check(hud.selected == low and hud.cards[low.id].button_pressed and not card.button_pressed,
+		"Выбор нижнего корабля через сцену")
+	_click(hud.cards[low.id].get_node("Focus").get_global_rect().get_center())
+	camera._process(1.0)
+	_check(camera.focus.distance_to(low.position_m) < 0.01, "Фокус на другом корабле")
+	scene.free()
+
+
 func _run() -> void:
 	_motion()
 	if DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().size() > 0:
@@ -165,7 +271,8 @@ func _run() -> void:
 			_check(model.has_node(mount.effect_path), str(mount.effect_path))
 	_click(camera.unproject_position(unit.position_m))
 	_check(tactical.selected == unit, "Выбор")
-	_click(Vector2(50, 50))
+	await _hud_input()
+	_click(Vector2(650, 50))
 	_click(Vector2(210, 510), MOUSE_BUTTON_RIGHT)
 	_check(tactical.selected == null and not unit.has_course, "Снятие выбора")
 	_click(camera.unproject_position(unit.position_m))
@@ -182,21 +289,22 @@ func _run() -> void:
 	var point := Vector3(0, 0, -140)
 	_click(camera.unproject_position(point), MOUSE_BUTTON_RIGHT)
 	_check(unit.has_course and unit.destination_xz.distance_to(Vector2(0, -140)) < 0.001, "Луч приказа")
-	_key(KEY_E)
+	var hud := tactical.get_node("HUD")
+	var info := hud.get_node("Info")
+	_click(hud.get_node("%Raise").get_global_rect().get_center())
 	await process_frame
 	var plot := tactical.get_node("Plot")
-	for gap in [120, 135, 150]:
-		plot.spacing = gap
-		await process_frame
-		await _shot("height_%d" % gap)
-	plot.spacing = game.level_spacing_m
-	_simulate(200)
+	_simulate(270)
 	await process_frame
 	await process_frame
 	_check(unit.velocity.y > 0 and unit.velocity.z < 0 and plot.current_grid.visible
-		and is_equal_approx(plot.current_grid.position.y, unit.position_m.y), "Совместный ход")
+		and is_zero_approx(plot.current_grid.position.y), "Совместный ход")
 	_check(is_zero_approx(unit.orientation.get_euler().x) and tactical.get_node("Ships/Rubezh").basis.z.y < 0,
 		"Наклон должен затрагивать только отображение")
+	_check(info.get_node("%Level").text == "0" and info.get_node("%Target").visible
+		and info.get_node("%Target").text.ends_with("+1") and info.get_node("%Status").text != "Стоянка"
+		and info.get_node("%Speed").text == ("%.1f" % unit.velocity.length()).replace(".", ",") + " м/с",
+		"Показания панели на ходу")
 	await _shot("02_ascent")
 	var old_dir := unit.velocity
 	var target := Vector3(30, unit.position_m.y, 88)
@@ -210,11 +318,11 @@ func _run() -> void:
 	await process_frame
 	_simulate(15)
 	_check(unit.target_level == 0 and unit.has_course, "Изменение высоты с маршрутом")
-	_key(KEY_B)
+	_click(hud.get_node("%Brake").get_global_rect().get_center())
 	await process_frame
 	_simulate(1)
 	_check(not unit.has_course and unit.braking and unit.velocity.y != 0, "Независимое торможение")
-	_simulate(800)
+	_simulate(1100)
 	await process_frame
 	await process_frame
 	_check(unit.velocity == Vector3.ZERO and unit.position_m.y == 0.0 and is_zero_approx(plot.current_grid.position.y),
@@ -230,7 +338,10 @@ func _run() -> void:
 	_simulate(175)
 	await process_frame
 	await _shot("04_course")
-	if not output.is_empty():
+	_key(KEY_B)
+	await process_frame
+	_check(not unit.has_course, "Горячая клавиша B")
+	if not output.is_empty() and not OS.get_cmdline_user_args().has("quick"):
 		unit.order_move(unit.position_m + Vector3(500, 0, -500))
 		_simulate(600)
 		unit.order_level(-1)
@@ -241,13 +352,15 @@ func _run() -> void:
 	game.set_physics_process(false)
 	unit.order_stop()
 	_simulate(800)
-	unit.order_level(1)
-	_simulate(800)
+	if unit.level == -1:
+		_key(KEY_E)
+		await process_frame
+		_simulate(800)
 	_key(KEY_F)
 	await process_frame
 	_wheel(30)
 	_orbit(Vector2(0, -600))
-	unit.order_level(-1)
+	_click(hud.get_node("%Lower").get_global_rect().get_center())
 	_simulate(210)
 	_check(camera.global_position.y < unit.level * game.level_spacing_m, "Высота камеры на снижении")
 	var low_target := Vector3(unit.position_m.x + 5.0, unit.position_m.y,
@@ -257,7 +370,15 @@ func _run() -> void:
 		"Новый приказ на снижении")
 	await process_frame
 	await _shot("05_close")
+	_wheel(-16)
+	_orbit(Vector2(0, 50))
+	_simulate(600)
+	await process_frame
+	await process_frame
+	_check(unit.level == -1 and info.get_node("%Level").text == "-1", "Уровень −1")
+	await _shot("07_lower")
 	game.free()
+	await _many_ships()
 	_replacement()
-	print("FAILED" if failed else "OK: inertial flight, levels, input, camera, rig swap")
+	print("FAILED" if failed else "OK: continuous turns, heights, HUD, input, camera, fleet, rig swap")
 	quit(1 if failed else 0)

@@ -19,22 +19,28 @@ static func _steer(ship: Fleet.Ship, offset: Vector2, speed: float, dt: float) -
 	var angle := angle_difference(yaw, atan2(-offset.x, -offset.y))
 	var turn_accel := deg_to_rad(p.turn_accel_deg_s2)
 	var limit := deg_to_rad(p.turn_deg_s) * lerpf(1.0, 0.22, smoothstep(0.0, p.max_speed, speed))
+	# Для дуги со скоростью v и угловой скоростью ω нужна боковая тяга vω.
+	# Ограничиваем рыскание на ходу, оставляя небольшой инерционный снос.
+	limit = minf(limit, 1.15 * p.lateral_acceleration / maxf(speed, 0.001))
 	var rate := signf(angle) * _approach(absf(angle), limit, turn_accel, dt)
 	ship.yaw_rate = move_toward(ship.yaw_rate, rate, turn_accel * dt)
 	var turn := ship.yaw_rate * dt
 	ship.orientation = Quaternion(Vector3.UP, yaw + turn)
 
-	# Пока нос отвёрнут, торможение направлено против текущей скорости.
-	# При довороте тяга нарастает вдоль оси корпуса с малой поправкой к цели.
+	# Пока нос отвёрнут, сохраняем часть уже набранного хода вдоль дуги.
+	# Запас под доворот у цели уменьшается вместе с доступной дистанцией.
 	var error := absf(angle - turn)
 	var throttle := 1.0 - smoothstep(0.0, deg_to_rad(p.thrust_cutoff_deg), error)
 	var forward := Vector2(-sin(yaw + turn), -cos(yaw + turn))
-	# На коротком плече нет запаса места для дуги. Точнее выдерживаем
-	# направление к точке и ограничиваем также скорость подхода.
 	var stopping_distance := p.max_speed * p.max_speed / (2.0 * p.braking)
 	var arc := smoothstep(0.0, stopping_distance, offset.length())
-	var direction := offset.normalized().slerp(forward, 0.75 * arc)
-	return direction * (_approach(offset.length(), p.max_speed, p.braking, dt) * throttle)
+	var turn_speed := p.lateral_acceleration / deg_to_rad(p.turn_deg_s)
+	var turn_radius := turn_speed / deg_to_rad(p.turn_deg_s)
+	var room := smoothstep(0.0, 2.0 * turn_radius, offset.length())
+	var coast := minf(speed, turn_speed * 0.85 * room)
+	var approach := _approach(offset.length(), p.max_speed, p.braking, dt)
+	var direction := forward.slerp(offset.normalized(), (1.0 - 0.75 * arc) * throttle)
+	return direction * lerpf(coast, approach, throttle)
 
 
 static func step(ship: Fleet.Ship, spacing: float, dt: float) -> void:

@@ -1,14 +1,14 @@
 extends Control
-## Одна плоскость приказа XZ на высоте корабля и экранные проекции.
+## Единственная опорная сетка Y = 0. Маршрут задаётся на высоте корабля.
 
 const Fleet = preload("res://core/fleet_state.gd")
 const CameraRig = preload("res://tactical/camera.gd")
 const GRID = preload("res://tactical/grid.gdshader")
 const ICE := Color("a6d9ee")
 const AMBER := Color("f5bd74")
-const FLOW := Color("72dfcc")
+const MINT := Color("93e1d4")
 const INK := Color("07101bda")
-const WHITE := Color("e4edf4")
+
 
 @onready var camera: CameraRig = $"../Camera"
 @onready var current_grid := _grid(ICE)
@@ -16,8 +16,8 @@ const WHITE := Color("e4edf4")
 var ship: Fleet.Ship
 var hull: AABB
 var body: Node3D
-var spacing: float
-var callsign: String
+var fleet: Fleet
+var hovered: Fleet.Ship
 
 
 func _grid(color: Color) -> MeshInstance3D:
@@ -35,63 +35,100 @@ func _grid(color: Color) -> MeshInstance3D:
 	return grid
 
 
-func select(item: Fleet.Ship, box: AABB, caption: String, height: float, view: Node3D) -> void:
+func select(item: Fleet.Ship, box: AABB, view: Node3D) -> void:
 	ship = item
 	body = view
 	hull = box
-	callsign = caption if not caption.is_empty() else str(item.id)
-	spacing = height
 
 
 func clear_selection() -> void:
 	ship = null
-	current_grid.hide()
+	body = null
 	queue_redraw()
 
 
 func _process(_delta: float) -> void:
-	if ship == null:
+	if fleet == null:
 		return
-	var cell := 20.0 * pow(2.0, floor(log(camera.distance / 100.0) / log(2.0)))
-	current_grid.position = Vector3(camera.focus.x, ship.position_m.y, camera.focus.z)
-	current_grid.scale = Vector3.ONE * camera.distance * 2.4
-	current_grid.material_override.set_shader_parameter("step_m", cell)
-	current_grid.show()
+	var show_plane := ship != null
+	for item in fleet.ships:
+		if absf(item.position_m.y) > 0.01:
+			show_plane = true
+			break
+	current_grid.visible = show_plane
+	if show_plane:
+		var cell := 20.0 * pow(2.0, floor(log(camera.distance / 100.0) / log(2.0)))
+		current_grid.position = Vector3(camera.focus.x, 0, camera.focus.z)
+		current_grid.scale = Vector3.ONE * camera.distance * 2.4
+		current_grid.material_override.set_shader_parameter("step_m", cell)
 	queue_redraw()
 
 
-func _label(at: Vector2, text: String, color: Color, pixels: int = 14) -> void:
-	draw_string(ThemeDB.fallback_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels, color)
+# Ограничение у ближней плоскости до проекции, в том числе когда
+# камера опускается ниже нулевого уровня вслед за кораблём.
+func _endpoint(start: Vector3, end: Vector3) -> Vector2:
+	var eye := camera.global_position
+	var forward := -camera.global_basis.z
+	var depth := forward.dot(end - eye)
+	if depth < camera.near:
+		var initial := forward.dot(start - eye)
+		if initial <= camera.near:
+			return camera.unproject_position(start)
+		end = start.lerp(end, (initial - camera.near) / (initial - depth))
+	var origin := camera.unproject_position(start)
+	var delta := camera.unproject_position(end) - origin
+	return origin + delta.limit_length(size.length() * 2.0)
 
 
-func _level(n: int) -> String:
-	return "+1" if n > 0 else str(n)
+func _projection(item: Fleet.Ship) -> void:
+	var pos := item.position_m
+	if camera.is_position_behind(pos):
+		return
+	var active := item == ship
+	var over := item == hovered
+	var color := MINT if active else ICE
+	color.a = 1.0 if active else (0.86 if over else 0.46)
+	var center := camera.unproject_position(pos)
+	if over and not active:
+		draw_arc(center, 15, 0, TAU, 28, color, 1.2, true)
+	if absf(pos.y) < 0.01:
+		return
+	var zero := Vector3(pos.x, 0, pos.z)
+	var foot := _endpoint(pos, zero)
+	var weight := 1.5 if active else 1.0
+	if center.distance_to(foot) > 1.0:
+		draw_line(center, foot, Color(INK, color.a * 0.75), weight + 1.8, true)
+		draw_line(center, foot, color, weight, true)
+	if camera.is_position_behind(zero) or not Rect2(Vector2.ZERO, size).has_point(foot):
+		return
+	# Круг на плоскости XZ читается в перспективе как эллипс.
+	var radius := 11.0 if active else (9.0 if over else 6.0)
+	var ring := PackedVector2Array()
+	var meters := radius * 2.0 * tan(deg_to_rad(camera.fov * 0.5)) * camera.global_position.distance_to(zero) / size.y
+	for i in 33:
+		var angle := TAU * i / 32.0
+		var point := zero + Vector3(cos(angle), 0, sin(angle)) * meters
+		if camera.is_position_behind(point):
+			return
+		ring.append(camera.unproject_position(point))
+	draw_polyline(ring, INK, weight + 1.8, true)
+	draw_polyline(ring, color, weight, true)
+	draw_circle(foot, 2.1, color)
 
 
-func _readout() -> void:
-	var status := "СТОЯНКА"
-	if ship.braking:
-		status = "ТОРМОЖЕНИЕ"
-	elif absf(ship.yaw_rate) > 0.01:
-		status = "РАЗВОРОТ"
-	elif ship.has_course and ship.velocity.is_zero_approx():
-		status = "ПРИКАЗ"
-	elif ship.has_course:
-		status = "РАЗГОН" if ship.local_acceleration.z < -0.1 else "МАРШ"
-	elif absf(ship.velocity.y) > 0.001:
-		status = "НАБОР ВЫСОТЫ" if ship.velocity.y > 0 else "СНИЖЕНИЕ"
-	var p := Vector2(26, size.y - 94)
-	draw_rect(Rect2(p, Vector2(352, 68)), INK)
-	draw_rect(Rect2(p, Vector2(2, 68)), ICE)
-	_label(p + Vector2(16, 25), callsign, WHITE, 16)
-	_label(p + Vector2(155, 24), status, ICE, 13)
-	_label(p + Vector2(16, 53), "%.1f м/с" % ship.velocity.length(), FLOW, 16)
-	var height := "Ур. %s    %.0f м" % [_level(ship.level), roundf(ship.position_m.y)]
-	var changing := absf(ship.position_m.y - ship.target_level * spacing) > 0.01 or ship.level != ship.target_level
+func _altitude(rect: Rect2) -> void:
+	var text := "УР. %s" % ("+1" if ship.level > 0 else str(ship.level))
+	var target := ship.target_level * fleet.level_spacing_m
+	var changing := ship.level != ship.target_level or absf(target - ship.position_m.y) > 0.01
 	if changing:
-		height = "%.0f м   →   %.0f м   (%s)" % [
-			roundf(ship.position_m.y), ship.target_level * spacing, _level(ship.target_level)]
-	_label(p + Vector2(155, 52), height, AMBER if changing else WHITE, 14)
+		text += "   →   %.0f м" % target
+	var font := ThemeDB.fallback_font
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 14
+	var at := rect.position - Vector2(0, 27)
+	if at.y < 3 or at.x < 0 or at.x + width > size.x:
+		return
+	draw_rect(Rect2(at, Vector2(width, 22)), INK)
+	draw_string(font, at + Vector2(7, 16), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, AMBER if changing else MINT)
 
 
 func _brackets() -> Rect2:
@@ -107,7 +144,7 @@ func _brackets() -> Rect2:
 			var p := rect.get_center() + rect.size * Vector2(x, y) * 0.5
 			var shape := PackedVector2Array([p - Vector2(x * arm, 0), p, p - Vector2(0, y * arm)])
 			draw_polyline(shape, INK, 3.0, true)
-			draw_polyline(shape, ICE, 1.15, true)
+			draw_polyline(shape, MINT, 1.15, true)
 	return rect
 
 
@@ -120,58 +157,31 @@ func _outside(rect: Rect2, origin: Vector2, dir: Vector2) -> Vector2:
 
 
 func _route(rect: Rect2) -> void:
-	var point := ship.position_m
-	var origin := camera.unproject_position(point)
-	if ship.has_course:
-		point.x = ship.destination_xz.x
-		point.z = ship.destination_xz.y
-	# Ограничиваем проекцию приказа в сторону камеры у ближней плоскости.
-	var depth := -camera.global_basis.z.dot(point - camera.global_position)
-	var clipped := depth <= camera.near
-	if clipped:
-		var start_depth := -camera.global_basis.z.dot(ship.position_m - camera.global_position)
-		if start_depth <= camera.near:
-			return
-		point = ship.position_m.lerp(point, (start_depth - camera.near) / (start_depth - depth))
-	var foot := camera.unproject_position(point)
-	if ship.has_course and not rect.grow(12).has_point(foot):
-		var dir := origin.direction_to(foot)
-		var a := _outside(rect, origin, dir)
-		var b := origin + (foot - origin).limit_length(size.length() * 2.0) - dir * 9.0
-		draw_line(a, b, INK, 3.0, true)
-		draw_line(a, b, AMBER, 1.45, true)
-		if clipped or not Rect2(Vector2.ZERO, size).has_point(foot):
-			return
-		draw_arc(foot, 7, 0, TAU, 24, AMBER, 1.5, true)
-		draw_circle(foot, 1.8, AMBER)
-	# Вертикаль только при различимой проекции. При сильном приближении
-	# или взгляде сверху высота остаётся в сводке, без длинного пунктира.
-	point.y = ship.target_level * spacing
-	if clipped or absf(point.y - ship.position_m.y) < 0.01 or camera.is_position_behind(point):
+	if not ship.has_course:
 		return
-	var top := camera.unproject_position(point)
-	if not Rect2(Vector2.ZERO, size).grow(-12).has_point(top) or rect.grow(12).has_point(top):
+	var point := Vector3(ship.destination_xz.x, ship.position_m.y, ship.destination_xz.y)
+	var origin := camera.unproject_position(ship.position_m)
+	var goal := _endpoint(ship.position_m, point)
+	if rect.grow(12).has_point(goal):
 		return
-	var dir := foot.direction_to(top)
-	var base := foot + dir * 11.0
-	if rect.grow(12).has_point(foot):
-		dir = origin.direction_to(top)
-		base = _outside(rect, origin, dir)
-	elif Rect2(base, top - base).abs().grow(1.0).intersects(rect):
-		return
-	if (top - base).dot(dir) < 24.0:
-		return
-	draw_dashed_line(base, top - dir * 9.0, ICE, 1.1, 5.0)
-	var diamond := PackedVector2Array()
-	for i in 5:
-		diamond.append(top + Vector2.UP.rotated(i * PI / 2.0) * 7.0)
-	draw_polyline(diamond, ICE, 1.5, true)
+	var dir := origin.direction_to(goal)
+	var a := _outside(rect, origin, dir)
+	var b := goal - dir * 9.0
+	draw_line(a, b, INK, 3.0, true)
+	draw_line(a, b, AMBER, 1.45, true)
+	if not camera.is_position_behind(point) and Rect2(Vector2.ZERO, size).has_point(goal):
+		draw_arc(goal, 7, 0, TAU, 24, AMBER, 1.5, true)
+		draw_circle(goal, 1.8, AMBER)
 
 
 func _draw() -> void:
-	if ship == null:
+	if fleet == null:
 		return
-	if not camera.is_position_behind(ship.position_m):
+	for item in fleet.ships:
+		if item != ship:
+			_projection(item)
+	if ship != null and not camera.is_position_behind(ship.position_m):
+		_projection(ship)
 		var rect := _brackets()
 		_route(rect)
-	_readout()
+		_altitude(rect)

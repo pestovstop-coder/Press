@@ -11,7 +11,11 @@ var fleet := FleetState.new()
 
 func _ready() -> void:
 	fleet.level_spacing_m = level_spacing_m
-	fleet.ships.append(FleetState.Ship.new(&"Rubezh", Vector3.ZERO, flight))
+	var ship := FleetState.Ship.new(&"Rubezh", Vector3.ZERO, flight)
+	if not $Tactical.rig.callsign.is_empty():
+		ship.callsign = $Tactical.rig.callsign
+	ship.ship_class = $Tactical.rig.ship_class
+	fleet.ships.append(ship)
 	$Tactical.show_fleet(fleet)
 
 

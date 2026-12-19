@@ -1,0 +1,121 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tactical_hud.gd" id="1"]
+[ext_resource type="Theme" path="res://ui/tactical_theme.tres" id="2"]
+[ext_resource type="PackedScene" path="res://ui/ship_info.tscn" id="3"]
+
+[node name="HUD" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2")
+script = ExtResource("1")
+
+[node name="Roster" type="PanelContainer" parent="."]
+layout_mode = 1
+offset_left = 22.0
+offset_top = 24.0
+offset_right = 304.0
+mouse_force_pass_scroll_events = false
+
+[node name="Stack" type="VBoxContainer" parent="Roster"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="Roster/Stack"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Roster/Stack/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Small"
+mouse_filter = 2
+text = "СОЕДИНЕНИЕ"
+size_flags_horizontal = 3
+
+[node name="Count" type="Label" parent="Roster/Stack/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Accent"
+mouse_filter = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Roster/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_scroll_mode = 0
+mouse_force_pass_scroll_events = false
+
+[node name="Cards" type="VBoxContainer" parent="Roster/Stack/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="Info" parent="." instance=ExtResource("3")]
+visible = false
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 22.0
+offset_top = -170.0
+offset_right = 304.0
+offset_bottom = -24.0
+grow_vertical = 0
+
+[node name="Commands" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -76.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_force_pass_scroll_events = false
+theme_type_variation = &"CommandBar"
+
+[node name="Row" type="HBoxContainer" parent="Commands"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Lower" type="Button" parent="Commands/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 40)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "Q   Ниже"
+
+[node name="Brake" type="Button" parent="Commands/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 40)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "B   Стоп"
+
+[node name="Raise" type="Button" parent="Commands/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 40)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "E   Выше"
+
+[node name="Debug" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 24.0
+grow_horizontal = 2
+horizontal_alignment = 1
+mouse_filter = 2
+theme_type_variation = &"Small"
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.09, 1)
+theme_override_constants/outline_size = 5

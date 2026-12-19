@@ -1,7 +1,7 @@
 extends Resource
 ## Параметры движения в метрах, секундах и градусах.
 
-@export_range(0.1, 1000.0, 0.1, "or_greater") var max_speed := 36.0
+@export_range(0.1, 1000.0, 0.1, "or_greater") var max_speed := 40.0
 @export_range(0.1, 100.0, 0.1, "or_greater") var acceleration := 5.0
 @export_range(0.1, 100.0, 0.1, "or_greater") var lateral_acceleration := 2.0
 @export_range(0.1, 100.0, 0.1, "or_greater") var braking := 8.0

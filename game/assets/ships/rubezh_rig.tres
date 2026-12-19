@@ -164,4 +164,5 @@ kind = 0
 script = ExtResource("1")
 visual = ExtResource("3")
 callsign = "РУБЕЖ"
+ship_class = "Корвет"
 mounts = Array[ExtResource("2")]([SubResource("Socket_FWD"), SubResource("Socket_AFT"), SubResource("Port_MAIN_1"), SubResource("Port_MAIN_2"), SubResource("RCS_01"), SubResource("RCS_02"), SubResource("RCS_03"), SubResource("RCS_04"), SubResource("RCS_05"), SubResource("RCS_06"), SubResource("RCS_07"), SubResource("RCS_08"), SubResource("RCS_09"), SubResource("RCS_10"), SubResource("RCS_11"), SubResource("RCS_12"), SubResource("RCS_13"), SubResource("RCS_14"), SubResource("RCS_15"), SubResource("RCS_16"), SubResource("RCS_17"), SubResource("Port_RADAR"), SubResource("Port_OPT_1"), SubResource("Port_OPT_2"), SubResource("Port_ANT_1"), SubResource("Port_ANT_2"), SubResource("Port_COMMS")])
