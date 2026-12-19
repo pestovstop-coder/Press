@@ -1,18 +1,31 @@
-# Godot 4
+# Godot cache and local export state
 **/.godot/
 **/.import/
 **/export.cfg
-**/export_presets.cfg
-
-# Локальные настройки редакторов и операционной системы
+**/export_credentials.cfg
+# Blender autosaves
+*.blend1
+*.blend2
+*.blend[0-9]
+*.blend[0-9][0-9]
+# Local scratch / private references
+/assets/workbench/
+/references/local/
+/knowledge/local/
+/build/
+/dist/
+/exports/
+.env
+.env.*
+!.env.example
+# Editor and OS
 .idea/
 .vscode/
 *.user
 *.suo
 .DS_Store
 Thumbs.db
-
-# Временные файлы и журналы
+# Temporary files
 *.tmp
 *.temp
 *.log
