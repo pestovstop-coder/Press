@@ -2,167 +2,226 @@
 
 [ext_resource type="Script" path="res://tactical/ship_rig.gd" id="1"]
 [ext_resource type="Script" path="res://tactical/mount.gd" id="2"]
-[ext_resource type="PackedScene" path="res://assets/ships/rubezh_v06.glb" id="3"]
+[ext_resource type="PackedScene" path="res://assets/ships/rubezh_002.glb" id="3"]
 
 [sub_resource type="Resource" id="Socket_FWD"]
 script = ExtResource("2")
 path = NodePath("Socket_FWD")
 kind = 3
 
-[sub_resource type="Resource" id="Socket_AFT"]
+[sub_resource type="Resource" id="Engine_1"]
 script = ExtResource("2")
-path = NodePath("Socket_AFT")
-kind = 3
-
-[sub_resource type="Resource" id="Port_MAIN_1"]
-script = ExtResource("2")
-path = NodePath("Port_MAIN_1")
+path = NodePath("Engine_1")
 kind = 1
 thrust_axis = Vector3(0, -1, 0)
-effect_path = NodePath("FX_MAIN_1")
+effect_path = NodePath("Engine_1/FX_MAIN_1")
 
-[sub_resource type="Resource" id="Port_MAIN_2"]
+[sub_resource type="Resource" id="Engine_2"]
 script = ExtResource("2")
-path = NodePath("Port_MAIN_2")
+path = NodePath("Engine_2")
 kind = 1
 thrust_axis = Vector3(0, -1, 0)
-effect_path = NodePath("FX_MAIN_2")
+effect_path = NodePath("Engine_2/FX_MAIN_2")
 
-[sub_resource type="Resource" id="RCS_01"]
+[sub_resource type="Resource" id="RCS_Bow_L_1"]
 script = ExtResource("2")
-path = NodePath("RCS_01")
+path = NodePath("RCS_Bow_L/RCS_Bow_L_1")
 kind = 2
 thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_Bow_L/RCS_Bow_L_1/FX_RCS_Bow_L_1")
 
-[sub_resource type="Resource" id="RCS_02"]
+[sub_resource type="Resource" id="RCS_Bow_L_2"]
 script = ExtResource("2")
-path = NodePath("RCS_02")
+path = NodePath("RCS_Bow_L/RCS_Bow_L_2")
 kind = 2
 thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_Bow_L/RCS_Bow_L_2/FX_RCS_Bow_L_2")
 
-[sub_resource type="Resource" id="RCS_03"]
+[sub_resource type="Resource" id="RCS_Bow_R_1"]
 script = ExtResource("2")
-path = NodePath("RCS_03")
+path = NodePath("RCS_Bow_R/RCS_Bow_R_1")
 kind = 2
 thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_Bow_R/RCS_Bow_R_1/FX_RCS_Bow_R_1")
 
-[sub_resource type="Resource" id="RCS_04"]
+[sub_resource type="Resource" id="RCS_Bow_R_2"]
 script = ExtResource("2")
-path = NodePath("RCS_04")
+path = NodePath("RCS_Bow_R/RCS_Bow_R_2")
 kind = 2
 thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_Bow_R/RCS_Bow_R_2/FX_RCS_Bow_R_2")
 
-[sub_resource type="Resource" id="RCS_05"]
+[sub_resource type="Resource" id="RCS_TopFore_L_1"]
 script = ExtResource("2")
-path = NodePath("RCS_05")
+path = NodePath("RCS_TopFore_L/RCS_TopFore_L_1")
 kind = 2
 thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_TopFore_L/RCS_TopFore_L_1/FX_RCS_TopFore_L_1")
 
-[sub_resource type="Resource" id="RCS_06"]
+[sub_resource type="Resource" id="RCS_TopFore_L_2"]
 script = ExtResource("2")
-path = NodePath("RCS_06")
+path = NodePath("RCS_TopFore_L/RCS_TopFore_L_2")
 kind = 2
 thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_TopFore_L/RCS_TopFore_L_2/FX_RCS_TopFore_L_2")
 
-[sub_resource type="Resource" id="RCS_07"]
+[sub_resource type="Resource" id="RCS_TopFore_R_1"]
 script = ExtResource("2")
-path = NodePath("RCS_07")
+path = NodePath("RCS_TopFore_R/RCS_TopFore_R_1")
 kind = 2
 thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_TopFore_R/RCS_TopFore_R_1/FX_RCS_TopFore_R_1")
 
-[sub_resource type="Resource" id="RCS_08"]
+[sub_resource type="Resource" id="RCS_TopFore_R_2"]
 script = ExtResource("2")
-path = NodePath("RCS_08")
+path = NodePath("RCS_TopFore_R/RCS_TopFore_R_2")
 kind = 2
 thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_TopFore_R/RCS_TopFore_R_2/FX_RCS_TopFore_R_2")
 
-[sub_resource type="Resource" id="RCS_09"]
+[sub_resource type="Resource" id="RCS_TopAft_L_1"]
 script = ExtResource("2")
-path = NodePath("RCS_09")
+path = NodePath("RCS_TopAft_L/RCS_TopAft_L_1")
 kind = 2
 thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_TopAft_L/RCS_TopAft_L_1/FX_RCS_TopAft_L_1")
 
-[sub_resource type="Resource" id="RCS_10"]
+[sub_resource type="Resource" id="RCS_TopAft_L_2"]
 script = ExtResource("2")
-path = NodePath("RCS_10")
+path = NodePath("RCS_TopAft_L/RCS_TopAft_L_2")
 kind = 2
 thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_TopAft_L/RCS_TopAft_L_2/FX_RCS_TopAft_L_2")
 
-[sub_resource type="Resource" id="RCS_11"]
+[sub_resource type="Resource" id="RCS_TopAft_R_1"]
 script = ExtResource("2")
-path = NodePath("RCS_11")
+path = NodePath("RCS_TopAft_R/RCS_TopAft_R_1")
 kind = 2
 thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_TopAft_R/RCS_TopAft_R_1/FX_RCS_TopAft_R_1")
 
-[sub_resource type="Resource" id="RCS_12"]
+[sub_resource type="Resource" id="RCS_TopAft_R_2"]
 script = ExtResource("2")
-path = NodePath("RCS_12")
+path = NodePath("RCS_TopAft_R/RCS_TopAft_R_2")
 kind = 2
 thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_TopAft_R/RCS_TopAft_R_2/FX_RCS_TopAft_R_2")
 
-[sub_resource type="Resource" id="RCS_13"]
+[sub_resource type="Resource" id="RCS_BottomFore_L_1"]
 script = ExtResource("2")
-path = NodePath("RCS_13")
+path = NodePath("RCS_BottomFore_L/RCS_BottomFore_L_1")
 kind = 2
 thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_BottomFore_L/RCS_BottomFore_L_1/FX_RCS_BottomFore_L_1")
 
-[sub_resource type="Resource" id="RCS_14"]
+[sub_resource type="Resource" id="RCS_BottomFore_L_2"]
 script = ExtResource("2")
-path = NodePath("RCS_14")
+path = NodePath("RCS_BottomFore_L/RCS_BottomFore_L_2")
 kind = 2
 thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_BottomFore_L/RCS_BottomFore_L_2/FX_RCS_BottomFore_L_2")
 
-[sub_resource type="Resource" id="RCS_15"]
+[sub_resource type="Resource" id="RCS_BottomFore_R_1"]
 script = ExtResource("2")
-path = NodePath("RCS_15")
+path = NodePath("RCS_BottomFore_R/RCS_BottomFore_R_1")
 kind = 2
 thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_BottomFore_R/RCS_BottomFore_R_1/FX_RCS_BottomFore_R_1")
 
-[sub_resource type="Resource" id="RCS_16"]
+[sub_resource type="Resource" id="RCS_BottomFore_R_2"]
 script = ExtResource("2")
-path = NodePath("RCS_16")
+path = NodePath("RCS_BottomFore_R/RCS_BottomFore_R_2")
 kind = 2
 thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_BottomFore_R/RCS_BottomFore_R_2/FX_RCS_BottomFore_R_2")
 
-[sub_resource type="Resource" id="RCS_17"]
+[sub_resource type="Resource" id="RCS_BottomAft_L_1"]
 script = ExtResource("2")
-path = NodePath("RCS_17")
+path = NodePath("RCS_BottomAft_L/RCS_BottomAft_L_1")
 kind = 2
 thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_BottomAft_L/RCS_BottomAft_L_1/FX_RCS_BottomAft_L_1")
 
-[sub_resource type="Resource" id="Port_RADAR"]
+[sub_resource type="Resource" id="RCS_BottomAft_L_2"]
 script = ExtResource("2")
-path = NodePath("Port_RADAR")
-kind = 0
+path = NodePath("RCS_BottomAft_L/RCS_BottomAft_L_2")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_BottomAft_L/RCS_BottomAft_L_2/FX_RCS_BottomAft_L_2")
 
-[sub_resource type="Resource" id="Port_OPT_1"]
+[sub_resource type="Resource" id="RCS_BottomAft_R_1"]
 script = ExtResource("2")
-path = NodePath("Port_OPT_1")
-kind = 0
+path = NodePath("RCS_BottomAft_R/RCS_BottomAft_R_1")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_BottomAft_R/RCS_BottomAft_R_1/FX_RCS_BottomAft_R_1")
 
-[sub_resource type="Resource" id="Port_OPT_2"]
+[sub_resource type="Resource" id="RCS_BottomAft_R_2"]
 script = ExtResource("2")
-path = NodePath("Port_OPT_2")
-kind = 0
+path = NodePath("RCS_BottomAft_R/RCS_BottomAft_R_2")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_BottomAft_R/RCS_BottomAft_R_2/FX_RCS_BottomAft_R_2")
 
-[sub_resource type="Resource" id="Port_ANT_1"]
+[sub_resource type="Resource" id="RCS_SideFore_L_1"]
 script = ExtResource("2")
-path = NodePath("Port_ANT_1")
-kind = 0
+path = NodePath("RCS_SideFore_L/RCS_SideFore_L_1")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_SideFore_L/RCS_SideFore_L_1/FX_RCS_SideFore_L_1")
 
-[sub_resource type="Resource" id="Port_ANT_2"]
+[sub_resource type="Resource" id="RCS_SideFore_L_2"]
 script = ExtResource("2")
-path = NodePath("Port_ANT_2")
-kind = 0
+path = NodePath("RCS_SideFore_L/RCS_SideFore_L_2")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_SideFore_L/RCS_SideFore_L_2/FX_RCS_SideFore_L_2")
 
-[sub_resource type="Resource" id="Port_COMMS"]
+[sub_resource type="Resource" id="RCS_SideFore_R_1"]
 script = ExtResource("2")
-path = NodePath("Port_COMMS")
-kind = 0
+path = NodePath("RCS_SideFore_R/RCS_SideFore_R_1")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_SideFore_R/RCS_SideFore_R_1/FX_RCS_SideFore_R_1")
+
+[sub_resource type="Resource" id="RCS_SideFore_R_2"]
+script = ExtResource("2")
+path = NodePath("RCS_SideFore_R/RCS_SideFore_R_2")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_SideFore_R/RCS_SideFore_R_2/FX_RCS_SideFore_R_2")
+
+[sub_resource type="Resource" id="RCS_SideAft_L_1"]
+script = ExtResource("2")
+path = NodePath("RCS_SideAft_L/RCS_SideAft_L_1")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_SideAft_L/RCS_SideAft_L_1/FX_RCS_SideAft_L_1")
+
+[sub_resource type="Resource" id="RCS_SideAft_L_2"]
+script = ExtResource("2")
+path = NodePath("RCS_SideAft_L/RCS_SideAft_L_2")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_SideAft_L/RCS_SideAft_L_2/FX_RCS_SideAft_L_2")
+
+[sub_resource type="Resource" id="RCS_SideAft_R_1"]
+script = ExtResource("2")
+path = NodePath("RCS_SideAft_R/RCS_SideAft_R_1")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_SideAft_R/RCS_SideAft_R_1/FX_RCS_SideAft_R_1")
+
+[sub_resource type="Resource" id="RCS_SideAft_R_2"]
+script = ExtResource("2")
+path = NodePath("RCS_SideAft_R/RCS_SideAft_R_2")
+kind = 2
+thrust_axis = Vector3(0, -1, 0)
+effect_path = NodePath("RCS_SideAft_R/RCS_SideAft_R_2/FX_RCS_SideAft_R_2")
 
 [resource]
 script = ExtResource("1")
 visual = ExtResource("3")
 callsign = "РУБЕЖ"
 ship_class = "Корвет"
-mounts = Array[ExtResource("2")]([SubResource("Socket_FWD"), SubResource("Socket_AFT"), SubResource("Port_MAIN_1"), SubResource("Port_MAIN_2"), SubResource("RCS_01"), SubResource("RCS_02"), SubResource("RCS_03"), SubResource("RCS_04"), SubResource("RCS_05"), SubResource("RCS_06"), SubResource("RCS_07"), SubResource("RCS_08"), SubResource("RCS_09"), SubResource("RCS_10"), SubResource("RCS_11"), SubResource("RCS_12"), SubResource("RCS_13"), SubResource("RCS_14"), SubResource("RCS_15"), SubResource("RCS_16"), SubResource("RCS_17"), SubResource("Port_RADAR"), SubResource("Port_OPT_1"), SubResource("Port_OPT_2"), SubResource("Port_ANT_1"), SubResource("Port_ANT_2"), SubResource("Port_COMMS")])
+mounts = Array[ExtResource("2")]([SubResource("Socket_FWD"), SubResource("Engine_1"), SubResource("Engine_2"), SubResource("RCS_Bow_L_1"), SubResource("RCS_Bow_L_2"), SubResource("RCS_Bow_R_1"), SubResource("RCS_Bow_R_2"), SubResource("RCS_TopFore_L_1"), SubResource("RCS_TopFore_L_2"), SubResource("RCS_TopFore_R_1"), SubResource("RCS_TopFore_R_2"), SubResource("RCS_TopAft_L_1"), SubResource("RCS_TopAft_L_2"), SubResource("RCS_TopAft_R_1"), SubResource("RCS_TopAft_R_2"), SubResource("RCS_BottomFore_L_1"), SubResource("RCS_BottomFore_L_2"), SubResource("RCS_BottomFore_R_1"), SubResource("RCS_BottomFore_R_2"), SubResource("RCS_BottomAft_L_1"), SubResource("RCS_BottomAft_L_2"), SubResource("RCS_BottomAft_R_1"), SubResource("RCS_BottomAft_R_2"), SubResource("RCS_SideFore_L_1"), SubResource("RCS_SideFore_L_2"), SubResource("RCS_SideFore_R_1"), SubResource("RCS_SideFore_R_2"), SubResource("RCS_SideAft_L_1"), SubResource("RCS_SideAft_L_2"), SubResource("RCS_SideAft_R_1"), SubResource("RCS_SideAft_R_2")])

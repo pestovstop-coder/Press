@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ut28xndu1lxb"
-path="res://.godot/imported/rubezh_v06.glb-dbd45ef794bba8b3986bd1f3eb6eed9f.scn"
+uid="uid://csbbe2vmv6b03"
+path="res://.godot/imported/rubezh_002.glb-68b227c92b3facb264bb65f41ba06f5a.scn"
 
 [deps]
 
-source_file="res://assets/ships/rubezh_v06.glb"
-dest_files=["res://.godot/imported/rubezh_v06.glb-dbd45ef794bba8b3986bd1f3eb6eed9f.scn"]
+source_file="res://assets/ships/rubezh_002.glb"
+dest_files=["res://.godot/imported/rubezh_002.glb-68b227c92b3facb264bb65f41ba06f5a.scn"]
 
 [params]
 
