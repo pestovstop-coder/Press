@@ -10,6 +10,15 @@ const CameraRig = preload("res://tactical/camera.gd")
 
 var fleet: FleetState
 var selected: FleetState.Ship
+enum Gesture { NONE, ORDER, ORBIT }
+const DRAG_DISTANCE := 6.0
+const CLICK_MS := 350
+
+var _gesture := Gesture.NONE
+var _press := Vector2.ZERO
+var _press_ms := 0
+var _order_origin := Vector3.ZERO
+var _dragging := false
 var _pointer := Vector2.ZERO
 var _boxes: Dictionary[StringName, AABB] = {}
 var _views: Dictionary[StringName, Node3D] = {}
@@ -17,7 +26,6 @@ var _views: Dictionary[StringName, Node3D] = {}
 
 func show_fleet(state: FleetState) -> void:
 	fleet = state
-	camera.course_click.connect(_course)
 	$HUD.ship_requested.connect(_choose)
 	$HUD.command_requested.connect(_command)
 	$HUD.bind_fleet(fleet)
@@ -71,6 +79,35 @@ func _pick(pixel: Vector2) -> FleetState.Ship:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouse:
 		_pointer = event.position
+	# Начинаем жест только за пределами HUD, но отпускание не теряем даже над UI.
+	if _gesture == Gesture.NONE:
+		return
+	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
+		var delta: Vector2 = event.position - _press
+		if _gesture == Gesture.ORBIT:
+			if _dragging or delta.length() >= DRAG_DISTANCE:
+				camera.orbit(event.relative if _dragging else delta)
+				_dragging = true
+		else:
+			$Plot.preview_forward = _drag_heading(event.position)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and not event.pressed:
+		if _gesture == Gesture.ORDER and not event.canceled:
+			_confirm(event.position)
+		_cancel_gesture()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _gesture != Gesture.NONE:
+		_cancel_gesture()
+
+
+func _cancel_gesture() -> void:
+	_gesture = Gesture.NONE
+	_dragging = false
+	$Plot.preview_forward = Vector2.ZERO
 
 
 func _process(_delta: float) -> void:
@@ -87,6 +124,7 @@ func _select(pixel: Vector2) -> void:
 
 
 func _choose(ship: FleetState.Ship, focus := false) -> void:
+	_cancel_gesture()
 	selected = ship
 	$HUD.set_selected(ship)
 	if ship == null:
@@ -98,17 +136,49 @@ func _choose(ship: FleetState.Ship, focus := false) -> void:
 	$Plot.select(ship, _boxes[ship.id], _views[ship.id])
 
 
-func _course(pixel: Vector2) -> void:
-	if selected == null:
-		return
-	# Опорная сетка Y = 0 может оказаться над камерой. Приказ остаётся на высоте корабля.
+func _course_point(pixel: Vector2) -> Variant:
+	# Высота корабля может быть ниже нулевой сетки.
 	var plane := Plane(Vector3.UP, selected.position_m.y)
 	var ray := camera.project_ray_normal(pixel)
 	if ray.y >= -0.001:
-		return
-	var point: Variant = plane.intersects_ray(camera.project_ray_origin(pixel), ray)
-	if point != null:
-		selected.order_move(point)
+		return null
+	return plane.intersects_ray(camera.project_ray_origin(pixel), ray)
+
+
+func _begin_gesture(event: InputEventMouseButton) -> void:
+	_cancel_gesture()
+	_press = event.position
+	_press_ms = Time.get_ticks_msec()
+	if event.alt_pressed:
+		_gesture = Gesture.ORBIT
+	elif selected != null:
+		var point: Variant = _course_point(_press)
+		if point != null:
+			_gesture = Gesture.ORDER
+			_order_origin = point
+			$Plot.preview_xz = Vector2(point.x, point.z)
+
+
+func _drag_heading(pixel: Vector2) -> Vector2:
+	if pixel.distance_to(_press) < DRAG_DISTANCE:
+		return Vector2.ZERO
+	_dragging = true
+	# Разность пересечений двух лучей с XZ без деления на высоту
+	# второго луча. Направление определено даже при протягивании за горизонт.
+	var a := camera.project_ray_normal(_press)
+	var b := camera.project_ray_normal(pixel)
+	var direction := a * b.y - b * a.y
+	return Vector2(direction.x, direction.z).normalized()
+
+
+func _confirm(pixel: Vector2) -> void:
+	var facing := _drag_heading(pixel)
+	if facing != Vector2.ZERO:
+		selected.order_move(_order_origin, facing)
+	elif not _dragging and Time.get_ticks_msec() - _press_ms <= CLICK_MS:
+		var point: Variant = _course_point(pixel)
+		if point != null:
+			selected.order_move(point)
 
 
 func _command(key: Key) -> void:
@@ -120,11 +190,14 @@ func _command(key: Key) -> void:
 		KEY_E:
 			selected.order_level(1)
 		KEY_B:
+			_cancel_gesture()
 			selected.order_stop()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		_begin_gesture(event)
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_select(event.position)
 	elif selected != null and event is InputEventKey and event.pressed and not event.echo \
 			and event.physical_keycode in [KEY_Q, KEY_E, KEY_B]:

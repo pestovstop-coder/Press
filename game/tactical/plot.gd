@@ -18,6 +18,8 @@ var hull: AABB
 var body: Node3D
 var fleet: Fleet
 var hovered: Fleet.Ship
+var preview_xz := Vector2.ZERO
+var preview_forward := Vector2.ZERO
 
 
 func _grid(color: Color) -> MeshInstance3D:
@@ -156,22 +158,44 @@ func _outside(rect: Rect2, origin: Vector2, dir: Vector2) -> Vector2:
 	return origin + dir * (minf(tx, ty) + 5.0)
 
 
+# Проецируем направление в точке назначения, длину задаём в единицах HUD.
+func _arrow(point: Vector3, goal: Vector2, facing: Vector2, color: Color) -> void:
+	var ahead := point + Vector3(facing.x, 0, facing.y)
+	var axis := goal.direction_to(camera.unproject_position(ahead))
+	var side := axis.orthogonal()
+	var tip := goal + axis * 55.0
+	var base := tip - axis * 12.0
+	var head := PackedVector2Array([base + side * 6.0, tip, base - side * 6.0])
+	draw_line(goal + axis * 9.0, tip, INK, 5.0, true)
+	draw_polyline(head, INK, 5.0, true)
+	draw_line(goal + axis * 9.0, tip, color, 2.0, true)
+	draw_polyline(head, color, 2.5, true)
+
+
 func _route(rect: Rect2) -> void:
-	if not ship.has_course:
+	var preview := preview_forward != Vector2.ZERO
+	if not preview and not ship.has_course:
 		return
-	var point := Vector3(ship.destination_xz.x, ship.position_m.y, ship.destination_xz.y)
+	var dest := preview_xz if preview else ship.destination_xz
+	var facing := preview_forward if preview else ship.final_forward_xz
+	var point := Vector3(dest.x, ship.position_m.y, dest.y)
 	var origin := camera.unproject_position(ship.position_m)
 	var goal := _endpoint(ship.position_m, point)
-	if rect.grow(12).has_point(goal):
+	var outside := not rect.grow(12).has_point(goal)
+	if outside:
+		var dir := origin.direction_to(goal)
+		var a := _outside(rect, origin, dir)
+		var b := goal - dir * 9.0
+		draw_line(a, b, INK, 3.0, true)
+		draw_line(a, b, AMBER, 1.45, true)
+	if camera.is_position_behind(point) or not Rect2(Vector2.ZERO, size).has_point(goal):
 		return
-	var dir := origin.direction_to(goal)
-	var a := _outside(rect, origin, dir)
-	var b := goal - dir * 9.0
-	draw_line(a, b, INK, 3.0, true)
-	draw_line(a, b, AMBER, 1.45, true)
-	if not camera.is_position_behind(point) and Rect2(Vector2.ZERO, size).has_point(goal):
-		draw_arc(goal, 7, 0, TAU, 24, AMBER, 1.5, true)
-		draw_circle(goal, 1.8, AMBER)
+	if outside or facing != Vector2.ZERO:
+		var color := MINT if preview else AMBER
+		draw_arc(goal, 7, 0, TAU, 24, color, 1.5, true)
+		draw_circle(goal, 1.8, color)
+		if facing != Vector2.ZERO:
+			_arrow(point, goal, facing, color)
 
 
 func _draw() -> void:

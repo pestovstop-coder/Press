@@ -132,14 +132,7 @@ func _click(pixel: Vector2, index := MOUSE_BUTTON_LEFT) -> void:
 
 
 func _orbit(delta: Vector2) -> void:
-	var center := root.get_visible_rect().size / 2.0
-	_button(center, MOUSE_BUTTON_RIGHT, true)
-	var event := InputEventMouseMotion.new()
-	event.relative = delta
-	event.position = center + delta
-	event.button_mask = MOUSE_BUTTON_MASK_RIGHT
-	root.push_input(event, true)
-	_button(event.position, MOUSE_BUTTON_RIGHT, false)
+	_drag(MOUSE_BUTTON_MASK_RIGHT, delta)
 
 
 func _simulate(ticks: int) -> void:
@@ -305,7 +298,7 @@ func _run() -> void:
 	_wheel(-11)
 	_orbit(Vector2(-125, 45))
 	_simulate(0)
-	_check(not unit.has_course, "ПКМ-вращение вызвало приказ")
+	_check(not unit.has_course, "Вращение Alt + ПКМ вызвало приказ")
 	var point := Vector3(0, 0, -140)
 	_click(camera.unproject_position(point), MOUSE_BUTTON_RIGHT)
 	_check(unit.has_course and unit.destination_xz.distance_to(Vector2(0, -140)) < 0.001, "Луч приказа")

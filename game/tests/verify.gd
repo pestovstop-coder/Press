@@ -99,10 +99,25 @@ func _key(code: Key, pressed := true) -> void:
 
 
 func _drag(mask: int, relative: Vector2) -> void:
+	var center := root.get_visible_rect().size * 0.5
+	var button := InputEventMouseButton.new()
+	if mask == MOUSE_BUTTON_MASK_RIGHT:
+		button.button_index = MOUSE_BUTTON_RIGHT
+		button.alt_pressed = true
+		button.position = center
+		button.pressed = true
+		root.push_input(button, true)
 	var event := InputEventMouseMotion.new()
+	event.alt_pressed = mask == MOUSE_BUTTON_MASK_RIGHT
+	event.position = center + relative
 	event.relative = relative
 	event.button_mask = mask
 	root.push_input(event, true)
+	if mask == MOUSE_BUTTON_MASK_RIGHT:
+		button.position = event.position
+		button.alt_pressed = false
+		button.pressed = false
+		root.push_input(button, true)
 
 
 func _wheel(amount: int) -> void:

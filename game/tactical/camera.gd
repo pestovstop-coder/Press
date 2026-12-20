@@ -1,8 +1,6 @@
 extends Camera3D
 ## Локальная камера операции. Дистанция задаёт также скорость обзора плоскости XZ.
 
-signal course_click(pixel: Vector2)
-
 @export_range(0.1, 4.0, 0.05) var pan_speed := 0.65
 @export_range(0.05, 0.6, 0.01) var sensitivity := 0.23
 @export_range(10.0, 150.0) var initial_distance := 85.0
@@ -17,13 +15,6 @@ const MAX_PITCH := 82.0
 const MIN_PITCH := 12.0
 const ZOOM_STEP := 1.18
 
-const DRAG_DISTANCE := 6.0
-const CLICK_MS := 350
-
-var _right_down := false
-var _right_drag := false
-var _press := Vector2.ZERO
-var _press_ms := 0
 var _follow := false
 var anchor := Vector3.ZERO
 var focus := Vector3.ZERO
@@ -84,30 +75,15 @@ func _pan(delta_xz: Vector2) -> void:
 	_target_focus = anchor + (_target_focus + offset - anchor).limit_length(pan_limit_m)
 
 
+func orbit(movement: Vector2) -> void:
+	_target_yaw -= deg_to_rad(movement.x * sensitivity)
+	_target_pitch = clampf(_target_pitch + deg_to_rad(movement.y * sensitivity),
+		deg_to_rad(MIN_PITCH), deg_to_rad(MAX_PITCH))
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
-		if event.pressed:
-			_right_down = true
-			_right_drag = false
-			_press = event.position
-			_press_ms = Time.get_ticks_msec()
-		else:
-			if _right_down and not _right_drag and event.position.distance_to(_press) < DRAG_DISTANCE \
-					and Time.get_ticks_msec() - _press_ms <= CLICK_MS:
-				course_click.emit(event.position)
-			_right_down = false
-	elif event is InputEventMouseMotion:
-		if event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
-			var movement: Vector2 = event.relative
-			if _right_down and not _right_drag:
-				movement = event.position - _press
-				if movement.length() < DRAG_DISTANCE:
-					return
-				_right_drag = true
-			_target_yaw -= deg_to_rad(movement.x * sensitivity)
-			_target_pitch = clampf(_target_pitch + deg_to_rad(movement.y * sensitivity),
-				deg_to_rad(MIN_PITCH), deg_to_rad(MAX_PITCH))
-		elif event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
+	if event is InputEventMouseMotion:
+		if event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
 			var meters: float = 2.0 * distance * tan(deg_to_rad(fov * 0.5)) / get_viewport().get_visible_rect().size.y
 			_pan(-Vector2(event.relative.x, event.relative.y / maxf(sin(pitch), 0.28)) * meters)
 		else:

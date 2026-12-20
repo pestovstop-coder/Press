@@ -13,6 +13,9 @@ class Ship:
 	var velocity := Vector3.ZERO
 	var destination_xz := Vector2.ZERO
 	var has_course := false
+	# Нулевой вектор означает обычный приказ без конечной ориентации.
+	var final_forward_xz := Vector2.ZERO
+	var final_approach := false
 	var level := 0
 	var target_level := 0
 
@@ -27,12 +30,16 @@ class Ship:
 		position_m = offset_m
 		profile = flight
 
-	func order_move(point: Vector3) -> void:
+	func order_move(point: Vector3, facing_xz := Vector2.ZERO) -> void:
 		destination_xz = Vector2(point.x, point.z)
+		final_forward_xz = facing_xz.normalized()
+		final_approach = false
 		has_course = true
 
 	func order_stop() -> void:
 		has_course = false
+		final_forward_xz = Vector2.ZERO
+		final_approach = false
 
 	func level_after(step: int) -> int:
 		return clampi(target_level + signi(step), maxi(level - 1, -1), mini(level + 1, 1))
