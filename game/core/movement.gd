@@ -13,10 +13,8 @@ static func _approach(distance: float, limit: float, brake: float, dt: float) ->
 
 # На полном ходу сначала гасим старый импульс. По мере замедления
 # разрешаем более крутой поворот. Учитываем время остановки вращения.
-static func _steer(ship: Fleet.Ship, offset: Vector2, speed: float, dt: float) -> Vector2:
+static func _turn(ship: Fleet.Ship, yaw: float, angle: float, speed: float, dt: float) -> float:
 	var p := ship.profile
-	var yaw := ship.orientation.get_euler().y
-	var angle := angle_difference(yaw, atan2(-offset.x, -offset.y))
 	var turn_accel := deg_to_rad(p.turn_accel_deg_s2)
 	var limit := deg_to_rad(p.turn_deg_s) * lerpf(1.0, 0.22, smoothstep(0.0, p.max_speed, speed))
 	# Для дуги со скоростью v и угловой скоростью ω нужна боковая тяга vω.
@@ -26,6 +24,14 @@ static func _steer(ship: Fleet.Ship, offset: Vector2, speed: float, dt: float) -
 	ship.yaw_rate = move_toward(ship.yaw_rate, rate, turn_accel * dt)
 	var turn := ship.yaw_rate * dt
 	ship.orientation = Quaternion(Vector3.UP, yaw + turn)
+	return turn
+
+
+static func _steer(ship: Fleet.Ship, offset: Vector2, speed: float, dt: float) -> Vector2:
+	var p := ship.profile
+	var yaw := ship.orientation.get_euler().y
+	var angle := angle_difference(yaw, atan2(-offset.x, -offset.y))
+	var turn := _turn(ship, yaw, angle, speed, dt)
 
 	# Пока нос отвёрнут, сохраняем часть уже набранного хода вдоль дуги.
 	# Запас под доворот у цели уменьшается вместе с доступной дистанцией.
@@ -43,6 +49,23 @@ static func _steer(ship: Fleet.Ship, offset: Vector2, speed: float, dt: float) -
 	return direction * lerpf(coast, approach, throttle)
 
 
+# При повороте бортом к цели гасить исходную скорость придётся боковой
+# тягой. Берём наибольшую поперечную составляющую за весь доворот.
+static func _approach_brake(ship: Fleet.Ship, course: Vector2) -> float:
+	var p := ship.profile
+	var angle := absf(course.angle_to(ship.final_forward_xz))
+	var side := sin(minf(angle, PI * 0.5))
+	return minf(p.braking, p.lateral_acceleration / maxf(side, 0.001))
+
+
+static func _finish_turn(ship: Fleet.Ship, speed: float, dt: float) -> bool:
+	var facing := ship.final_forward_xz
+	var yaw := ship.orientation.get_euler().y
+	var angle := angle_difference(yaw, atan2(-facing.x, -facing.y))
+	var turn := _turn(ship, yaw, angle, speed, dt)
+	return absf(angle - turn) < 0.00001 and absf(ship.yaw_rate) < 0.00001
+
+
 static func step(ship: Fleet.Ship, spacing: float, dt: float) -> void:
 	var p := ship.profile
 	var old := ship.velocity
@@ -54,17 +77,34 @@ static func step(ship: Fleet.Ship, spacing: float, dt: float) -> void:
 	# На последнем метре убираем остаточное рассогласование малой тягой.
 	# Иначе сантиметры боковой ошибки могут вызвать полный оборот корпуса.
 	var trim := distance < 1.0 and velocity.length_squared() <= 2.0 * p.lateral_acceleration
-	if not ship.has_course or trim:
+	var arrived := distance < 0.003 and velocity.length() <= p.braking * dt
+	var brake := p.braking
+	if ship.final_forward_xz != Vector2.ZERO:
+		var course := offset.normalized()
+		brake = _approach_brake(ship, course)
+		# Сначала проходим дугу обычным контроллером. После начала доворота
+		# не переключаемся обратно при малых изменениях тормозного пути.
+		var closing := velocity.dot(course)
+		if trim or (closing > 0.0 and closing > 0.98 * velocity.length()
+				and distance <= closing * closing / (2.0 * brake) + closing * dt):
+			ship.final_approach = true
+
+	var aligned := true
+	if ship.final_approach:
+		aligned = _finish_turn(ship, velocity.length(), dt)
+	elif not ship.has_course or trim:
 		ship.yaw_rate = move_toward(ship.yaw_rate, 0.0, deg_to_rad(p.turn_accel_deg_s2) * dt)
 		ship.orientation = Quaternion(Vector3.UP, ship.yaw_rate * dt) * ship.orientation
 	if ship.has_course:
-		if distance < 0.003 and velocity.length() <= p.braking * dt:
+		if arrived:
 			pos = ship.destination_xz
 			velocity = Vector2.ZERO
-			ship.has_course = false
-			ship.yaw_rate = 0.0
-		elif trim:
-			desired = offset.normalized() * _approach(distance, p.max_speed, p.lateral_acceleration, dt)
+			if aligned:
+				ship.order_stop()
+				ship.yaw_rate = 0.0
+		elif trim or ship.final_approach:
+			var decel := p.lateral_acceleration if trim else brake
+			desired = offset.normalized() * _approach(distance, p.max_speed, decel, dt)
 		else:
 			desired = _steer(ship, offset, velocity.length(), dt)
 

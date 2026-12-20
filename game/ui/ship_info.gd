@@ -7,6 +7,8 @@ const Fleet = preload("res://core/fleet_state.gd")
 # Для HUD важны сам приказ и оставшийся до цели путь.
 func _status(ship: Fleet.Ship) -> String:
 	var horizontal := Vector2(ship.velocity.x, ship.velocity.z)
+	if ship.final_approach:
+		return "Разворот" if absf(ship.yaw_rate) > 0.001 else "Подход"
 	if ship.has_course:
 		var remaining := ship.destination_xz - Vector2(ship.position_m.x, ship.position_m.z)
 		var stop_distance := horizontal.length_squared() / (2.0 * ship.profile.braking)
