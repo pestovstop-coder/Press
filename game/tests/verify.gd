@@ -31,36 +31,62 @@ func _check_model(model: Node3D) -> void:
 		for surface in mesh.get_surface_count():
 			vertices += mesh.surface_get_array_len(surface)
 			triangles += mesh.surface_get_array_index_len(surface) / 3
-	print("V06 meshes=", meshes.size(), " vertices=", vertices, " triangles=", triangles, " bounds=", bounds)
-	_check(meshes.size() == 44 and triangles == 1039068, "Изменился состав временной сборки V06")
-	_check(bounds.size.distance_to(Vector3(14.0, 15.369, 64.008)) < 0.1, "Масштаб/оси GLB")
-	_check(model.find_children("*", "Camera3D", true, false).is_empty(), "В GLB попала камера")
-	_check(model.find_children("*", "Light3D", true, false).is_empty(), "В GLB попал свет")
-	var anchors := {
-		"Socket_FWD": Vector3(0, 2.874, -18.87), "Socket_AFT": Vector3(0, 5.524, 21.88),
-		"Port_MAIN_1": Vector3(0, 2.624, 28.45), "Port_MAIN_2": Vector3(0, -2.624, 28.45),
-		"FX_MAIN_1": Vector3(0, 2.624, 32), "FX_MAIN_2": Vector3(0, -2.624, 32),
-		"Port_RADAR": Vector3(0, 8.885, -3),
-	}
-	for key: String in anchors:
-		var mount := model.get_node_or_null(key) as Node3D
-		_check(mount != null and mount.position.distance_to(anchors[key]) < 0.001, "Точка " + key)
-	for i in [1, 2]:
-		var nozzle := model.get_node_or_null("Engine_%d" % i) as Node3D
-		_check(nozzle != null and nozzle.position.distance_to(anchors["Port_MAIN_%d" % i]) < 0.001
-			and nozzle.basis.y.dot(Vector3.BACK) > 0.999, "Направление двигателя %d" % i)
-	for i in range(1, 18):
-		_check(model.has_node("RCS_%02d" % i), "Нет блока ДПО %d" % i)
+	print("Rubezh_002 meshes=", meshes.size(), " vertices=", vertices, " triangles=", triangles, " bounds=", bounds)
+	_check(meshes.size() == 74 and triangles == 394706, "Состав Rubezh_002")
+	_check(bounds.position.distance_to(Vector3(-9, -6, -32.265)) < 0.002
+		and bounds.size.distance_to(Vector3(18, 13.42, 67.199)) < 0.002, "Масштаб и оси сборки")
+	_check(model.find_children("*", "AnimationPlayer", true, false).is_empty(), "Демонстрационные клипы")
+	var yaw := model.get_node_or_null("Socket_FWD/T01_Base/T01_Yaw") as Node3D
+	_check(yaw != null and yaw.global_basis.y.dot(Vector3.UP) > 0.999
+		and yaw.global_position.distance_to(Vector3(0, 4.105, -16.741)) < 0.002
+		and yaw.has_node("T01_Elevation/T01_Barrel") and yaw.has_node("T01_Optics/T01_Visor"),
+		"Носовая установка и оптика")
 	for side in ["L", "R"]:
 		for i in range(1, 5):
 			var suffix := "%s%d" % [side, i]
-			var lid := model.get_node_or_null("Cover_" + suffix) as Node3D
-			var cell := model.get_node_or_null("Cell_" + suffix) as Node3D
-			var sign_x := -1.0 if side == "L" else 1.0
-			_check(lid != null and cell != null and absf(cell.position.x - sign_x * 1.525) < 0.002
-				and absf(lid.position.x - sign_x * 3.051) < 0.002
-				and absf(lid.position.z - cell.position.z) < 0.001
-				and lid.basis.x.dot(Vector3.BACK) > 0.999, "Крышка и ячейка " + suffix)
+			var lid := model.get_node_or_null("Bay/Cover_" + suffix) as Node3D
+			var cell := model.get_node_or_null("Bay/Cell_" + suffix) as Node3D
+			var dx := -1.183 if side == "L" else 1.183
+			_check(lid != null and cell != null and lid.global_basis.x.dot(Vector3.BACK) > 0.999
+				and absf(lid.global_position.x - cell.global_position.x - dx) < 0.002
+				and absf(lid.global_position.z - cell.global_position.z) < 0.005, "Петля " + suffix)
+	_check_engines(model)
+
+
+func _check_engines(model: Node3D) -> void:
+	var axes := {
+		"Bow": Vector3.FORWARD, "TopFore": Vector3.UP, "TopAft": Vector3.UP,
+		"BottomFore": Vector3.DOWN, "BottomAft": Vector3.DOWN,
+		"SideFore": Vector3.RIGHT, "SideAft": Vector3.RIGHT,
+	}
+	var expected := {"Engine_1": Vector3.BACK, "Engine_2": Vector3.BACK}
+	for zone: String in axes:
+		for side in ["L", "R"]:
+			var block := "RCS_%s_%s" % [zone, side]
+			var direction: Vector3 = axes[zone]
+			if side == "L" and direction == Vector3.RIGHT:
+				direction = Vector3.LEFT
+			for i in [1, 2]:
+				expected["%s/%s_%d" % [block, block, i]] = direction
+	for mount in game.get_node("Tactical").rig.mounts:
+		if mount.kind == 3:
+			_check(mount.path == ^"Socket_FWD", "Кольцо")
+			continue
+		var path := str(mount.path)
+		var nozzle := model.get_node_or_null(mount.path) as MeshInstance3D
+		var fx := model.get_node_or_null(mount.effect_path) as Node3D
+		if nozzle == null or fx == null or not expected.has(path):
+			_check(false, "Крепление " + path)
+			continue
+		var main := path.begins_with("Engine")
+		var rim := 2.880085 if main else nozzle.get_aabb().end.y
+		_check(mount.kind == (1 if main else 2) and fx.get_parent() == nozzle
+			and fx.position.distance_to(Vector3.UP * rim) < 0.001
+			and fx.global_basis.y.dot(expected[path]) > 0.95
+			and (nozzle.global_basis * mount.thrust_axis).dot(fx.global_basis.y) < -0.999,
+			"Срез и направление " + path)
+		expected.erase(path)
+	_check(expected.is_empty(), "Пропущенные сопла " + str(expected))
 
 
 func _key(code: Key, pressed := true) -> void:
@@ -191,5 +217,5 @@ func _run() -> void:
 	await _shot("04_tactical")
 	await _sample("overview")
 	_check(ship.transform == pose and game.fleet.ships[0].position_m == Vector3.ZERO, "Сдвиг корабля")
-	print("FAILED" if failed else "OK: V06, camera, environment, state")
+	print("FAILED" if failed else "OK: Rubezh_002, camera, environment, state")
 	quit(1 if failed else 0)
